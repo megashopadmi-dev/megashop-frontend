@@ -1,0 +1,11 @@
+query{
+  products {
+    name
+    description
+    pricePvp
+    available
+    category {
+      name
+    }
+  }
+}

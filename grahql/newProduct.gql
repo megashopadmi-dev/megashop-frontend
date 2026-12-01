@@ -1,0 +1,29 @@
+mutation (
+  $category: String!
+  $name: String!
+  $description: String!
+  $image: String!
+  $pricePvp: Float!
+  $pricePartnetValue: Float!
+  $pricePartnetPercentage: Float!
+  $priceVipValue: Float!
+  $priceVipPercentage: Float!
+  $include: String!
+  $specifications: String!
+) {
+  createProduct(
+    category: $category
+    name: $name
+    description: $description
+    image: $image
+    pricePvp: $pricePvp
+    pricePartnetValue: $pricePartnetValue
+    pricePartnetPercentage: $pricePartnetPercentage
+    priceVipValue: $priceVipValue
+    priceVipPercentage: $priceVipPercentage
+    include: $include
+    specifications: $specifications
+  ) {
+    name
+  }
+}

@@ -1,0 +1,8 @@
+query ($categoryId: String!) {
+  category(id: $categoryId) {
+    name
+    image
+    available
+    description
+  }
+}

@@ -1,0 +1,5 @@
+mutation ($name: String!, $description: String!, $image: String!) {
+  createCategory(name: $name, description: $description, image: $image) {
+    name
+  }
+}
