@@ -145,7 +145,7 @@
               <div class="aff-social">
                 <a
                   v-if="ally.facebook"
-                  :href="ally.facebook"
+                  :href="socialUrl('facebook', ally.facebook)"
                   target="_blank"
                   rel="noopener"
                   class="aff-social__btn aff-social__btn--fb"
@@ -155,13 +155,23 @@
                 </a>
                 <a
                   v-if="ally.instagram"
-                  :href="ally.instagram"
+                  :href="socialUrl('instagram', ally.instagram)"
                   target="_blank"
                   rel="noopener"
                   class="aff-social__btn aff-social__btn--ig"
                   aria-label="Instagram"
                 >
                   <v-icon small>mdi-instagram</v-icon>
+                </a>
+                <a
+                  v-if="ally.tiktok"
+                  :href="socialUrl('tiktok', ally.tiktok)"
+                  target="_blank"
+                  rel="noopener"
+                  class="aff-social__btn aff-social__btn--tt"
+                  aria-label="TikTok"
+                >
+                  <TikTokIcon :size="15" color="#fff" />
                 </a>
                 <a
                   v-if="whatsappLink(ally)"
@@ -235,6 +245,7 @@
 
 <script>
 import { optimizeImage } from '~/utils/cloudinary'
+import { socialUrl } from '~/utils/social'
 
 export default {
   async asyncData({ $axios }) {
@@ -290,6 +301,7 @@ export default {
   },
   methods: {
     optimizeImage,
+    socialUrl,
     normalize(text) {
       return String(text || '')
         .toLowerCase()
@@ -653,6 +665,9 @@ $line: #eef0f5;
     .v-icon {
       color: #e1306c;
     }
+  }
+  &--tt {
+    background: #111;
   }
   &--wa {
     background: #e7f8ee;

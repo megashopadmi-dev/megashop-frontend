@@ -47,7 +47,7 @@
                       :rules="facebookRules"
                       counter="200"
                       required
-                      label="Url de facebook"
+                      label="Facebook (enlace o usuario)"
                     ></v-text-field>
                   </v-col>
                   <v-col cols="12" sm="6">
@@ -58,8 +58,60 @@
                       :rules="instagramRules"
                       counter="200"
                       required
-                      label="Url de Instagram"
+                      label="Instagram (@usuario o enlace)"
                     ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="formAllies.tiktok"
+                      outlined
+                      dense
+                      counter="200"
+                      :rules="optionalRules"
+                      label="TikTok (opcional)"
+                      placeholder="@usuario o enlace"
+                    >
+                      <template #prepend-inner>
+                        <TikTokIcon :size="18" color="#5f6577" class="mt-1 mr-1" />
+                      </template>
+                    </v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="formAllies.website"
+                      outlined
+                      dense
+                      counter="200"
+                      :rules="optionalRules"
+                      prepend-inner-icon="mdi-web"
+                      label="Sitio web (opcional)"
+                      placeholder="www.minegocio.com"
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="formAllies.schedule"
+                      outlined
+                      dense
+                      counter="200"
+                      :rules="optionalRules"
+                      prepend-inner-icon="mdi-clock-outline"
+                      label="Horario de atención (opcional)"
+                      placeholder="Lun a Sáb 10:00 – 22:00"
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12">
+                    <v-textarea
+                      v-model="formAllies.description"
+                      outlined
+                      dense
+                      auto-grow
+                      rows="2"
+                      counter="600"
+                      :rules="descriptionRules"
+                      label="Descripción del negocio (opcional)"
+                      placeholder="Qué ofreces, especialidades, promociones para clientes Megashop…"
+                    ></v-textarea>
                   </v-col>
                   <v-col cols="12" sm="6">
                     <v-text-field
@@ -105,7 +157,7 @@
                       dense
                       outlined
                       accept="image/*"
-                      label="Imagen del Perfil"
+                      label="Logo del negocio"
                       @change="selectFileCover"
                     >
                       <template #selection="{ index, text }">
@@ -306,7 +358,7 @@
                           :rules="facebookRules"
                           counter="200"
                           required
-                          label="Url de facebook"
+                          label="Facebook (enlace o usuario)"
                         ></v-text-field>
                       </v-col>
                       <v-col cols="12" sm="6">
@@ -317,8 +369,60 @@
                           :rules="instagramRules"
                           counter="200"
                           required
-                          label="Url de Instagram"
+                          label="Instagram (@usuario o enlace)"
                         ></v-text-field>
+                      </v-col>
+                      <v-col cols="12" sm="6">
+                        <v-text-field
+                          v-model="formAllies.tiktok"
+                          outlined
+                          dense
+                          counter="200"
+                          :rules="optionalRules"
+                          label="TikTok (opcional)"
+                          placeholder="@usuario o enlace"
+                        >
+                          <template #prepend-inner>
+                            <TikTokIcon :size="18" color="#5f6577" class="mt-1 mr-1" />
+                          </template>
+                        </v-text-field>
+                      </v-col>
+                      <v-col cols="12" sm="6">
+                        <v-text-field
+                          v-model="formAllies.website"
+                          outlined
+                          dense
+                          counter="200"
+                          :rules="optionalRules"
+                          prepend-inner-icon="mdi-web"
+                          label="Sitio web (opcional)"
+                          placeholder="www.minegocio.com"
+                        ></v-text-field>
+                      </v-col>
+                      <v-col cols="12" sm="6">
+                        <v-text-field
+                          v-model="formAllies.schedule"
+                          outlined
+                          dense
+                          counter="200"
+                          :rules="optionalRules"
+                          prepend-inner-icon="mdi-clock-outline"
+                          label="Horario de atención (opcional)"
+                          placeholder="Lun a Sáb 10:00 – 22:00"
+                        ></v-text-field>
+                      </v-col>
+                      <v-col cols="12">
+                        <v-textarea
+                          v-model="formAllies.description"
+                          outlined
+                          dense
+                          auto-grow
+                          rows="2"
+                          counter="600"
+                          :rules="descriptionRules"
+                          label="Descripción del negocio (opcional)"
+                          placeholder="Qué ofreces, especialidades, promociones para clientes Megashop…"
+                        ></v-textarea>
                       </v-col>
                       <v-col cols="12" sm="6">
                         <v-text-field
@@ -370,7 +474,7 @@
                           dense
                           outlined
                           accept="image/*"
-                          label="Imagen del Perfil"
+                          label="Logo del negocio"
                           @change="selectFileCover"
                         >
                           <template #selection="{ index, text }">
@@ -411,7 +515,7 @@
                           dense
                           outlined
                           accept="image/*"
-                          label="Imagen del Cover"
+                          label="Portada (1200 × 400)"
                           @change="selectFile"
                         >
                           <template #selection="{ index, text }">
@@ -507,6 +611,18 @@
                     tile
                     >{{ allies.direction }}</v-list-item-subtitle
                   >
+                  <v-list-item-subtitle
+                    v-if="allies.schedule"
+                    class="d-flex justify-center mt-1"
+                  >
+                    <v-icon x-small class="mr-1">mdi-clock-outline</v-icon>
+                    {{ allies.schedule }}
+                  </v-list-item-subtitle>
+                  <p
+                    v-if="allies.description"
+                    class="text-center body-2 mt-3 mb-0 mx-auto"
+                    style="max-width: 560px; white-space: pre-line"
+                  >{{ allies.description }}</p>
                   <v-col cols="12" class="d-flex justify-center" flat tile>
                     <v-row no-gutters class="d-flex justify-center">
                       <v-col class="d-flex justify-center">
@@ -531,6 +647,15 @@
                             target="_blank"
                           >
                             <img width="30" src="/social/instagram.png" />
+                          </a>
+                          <a
+                            v-if="allies.tiktok"
+                            class="white--text"
+                            :href="socialUrl('tiktok', allies.tiktok)"
+                            target="_blank"
+                            rel="noopener"
+                          >
+                            <img width="30" src="/social/tiktok.png" />
                           </a>
                         </div>
                       </v-col>
@@ -561,8 +686,8 @@
                     <MglMap
                       style="height: 300px"
                       container="map-container"
-                      :accessToken="accessToken"
-                      :mapStyle="mapStyle"
+                      :access-token="accessToken"
+                      :map-style="mapStyle"
                       :zoom="10"
                       :center="{ lat: -4.003565, lng: -79.207628 }"
                     >
@@ -822,6 +947,7 @@
 
 <script>
 import 'mapbox-gl/dist/mapbox-gl.css'
+import { socialUrl } from '~/utils/social'
 export default {
   layout: 'allies',
   middleware: ['auth', 'allies'],
@@ -877,12 +1003,16 @@ export default {
       (v) => (v && v.length <= 100) || 'El tamaño máximo es de 100 caracteres',
     ],
     facebookRules: [
-      (v) => !!v || 'La descripción de facebook es requerida',
-      (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
+      (v) => !v || v.length <= 200 || 'El tamaño máximo es de 200 caracteres',
     ],
     instagramRules: [
-      (v) => !!v || 'La descripción de instagram es requerida',
-      (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
+      (v) => !v || v.length <= 200 || 'El tamaño máximo es de 200 caracteres',
+    ],
+    optionalRules: [
+      (v) => !v || v.length <= 200 || 'El tamaño máximo es de 200 caracteres',
+    ],
+    descriptionRules: [
+      (v) => !v || v.length <= 600 || 'El tamaño máximo es de 600 caracteres',
     ],
     whatsappRules: [
       (v) => !!v || 'La descripción de whatsapp es requeurida',
@@ -917,6 +1047,10 @@ export default {
       name: '',
       category: '',
       instagram: '',
+      tiktok: '',
+      website: '',
+      schedule: '',
+      description: '',
       whatsapp: '',
       facebook: '',
       direction: '',
@@ -940,6 +1074,7 @@ export default {
   }),
 
   methods: {
+    socialUrl,
     cleanDataNewLocation() {
       this.longitudNewLocation = 0
       this.latitudNewLocation = 0
@@ -1048,10 +1183,14 @@ export default {
             category: this.formAllies.category,
             imageProfile: this.formAllies.imageProfile,
             imageCover: this.formAllies.imageCover,
-            facebook: this.formAllies.facebook,
+            facebook: socialUrl('facebook', this.formAllies.facebook),
             direction: this.formAllies.direction,
-            instagram: this.formAllies.instagram,
+            instagram: socialUrl('instagram', this.formAllies.instagram),
             whatsapp: this.formAllies.whatsapp,
+            tiktok: socialUrl('tiktok', this.formAllies.tiktok),
+            website: (this.formAllies.website || '').trim(),
+            schedule: (this.formAllies.schedule || '').trim(),
+            description: (this.formAllies.description || '').trim(),
           }
 
           await this.$axios.$put(
@@ -1090,6 +1229,10 @@ export default {
       this.formAllies.facebook = allies.facebook
       this.formAllies.instagram = allies.instagram
       this.formAllies.whatsapp = allies.whatsapp
+      this.formAllies.tiktok = allies.tiktok || ''
+      this.formAllies.website = allies.website || ''
+      this.formAllies.schedule = allies.schedule || ''
+      this.formAllies.description = allies.description || ''
       this.formAllies.imageCover = allies.imageCover
       this.formAllies.imageProfile = allies.imageProfile
       this.formAllies.direction = allies.direction
@@ -1323,10 +1466,14 @@ export default {
             name: this.formAllies.name,
             imageProfile: this.formAllies.image,
             imageCover: this.formAllies.imageCover,
-            facebook: this.formAllies.facebook,
             direction: this.formAllies.direction,
-            instagram: this.formAllies.instagram,
+            facebook: socialUrl('facebook', this.formAllies.facebook),
+            instagram: socialUrl('instagram', this.formAllies.instagram),
             whatsapp: this.formAllies.whatsapp,
+            tiktok: socialUrl('tiktok', this.formAllies.tiktok),
+            website: (this.formAllies.website || '').trim(),
+            schedule: (this.formAllies.schedule || '').trim(),
+            description: (this.formAllies.description || '').trim(),
             location: this.location,
           }
 
@@ -1408,6 +1555,10 @@ export default {
       this.formAllies.facebook = ''
       this.formAllies.instagram = ''
       this.formAllies.whatsapp = ''
+      this.formAllies.tiktok = ''
+      this.formAllies.website = ''
+      this.formAllies.schedule = ''
+      this.formAllies.description = ''
       this.formAllies.image = ''
       this.formAllies.imageSelected = null
       this.formAllies.imageSelectedCover = null
