@@ -96,7 +96,7 @@ export default {
   // Google font
   googleFonts: {
     families: {
-      Monserrath: [100, 500],
+      Montserrat: [400, 500, 600, 700, 800],
     },
   },
 

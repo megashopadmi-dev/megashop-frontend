@@ -1,42 +1,15 @@
 <template>
-  <v-slide-group multiple show-arrows>
-    <v-slide-item
-      v-for="category in categories"
-      :key="category._id"
-      v-slot="{ active }"
-    >
-      <v-hover v-slot="{ hover }" open-delay="200">
-        <NuxtLink
-          :to="{ name: 'category-id', params: { id: category._id } }"
-          class="routerLink"
-        >
-          <v-card
-            :input-value="active"
-            outlined
-            rounded
-            align="center"
-            class="rounded-circle mx-4 my-5"
-            height="80"
-            width="80"
-            :elevation="hover ? 16 : 2"
-            :class="{ 'on-hover': hover }"
-          >
-            <v-card-title
-              ><v-img
-                class="mx-0"
-                height="40"
-                width="40"
-                contain
-                :src="category.image"
-              >
-              </v-img
-            ></v-card-title>
-          </v-card>
-          <v-row class="d-flex justify-center pb-2">
-            <h4>{{ category.name }}</h4>
-          </v-row>
-        </NuxtLink>
-      </v-hover>
+  <v-slide-group show-arrows class="category-group">
+    <v-slide-item v-for="category in categories" :key="category._id">
+      <NuxtLink
+        :to="{ name: 'category-id', params: { id: category._id } }"
+        class="category-tile"
+      >
+        <div class="category-tile__icon">
+          <v-img height="100%" width="100%" :src="category.image" />
+        </div>
+        <span class="category-tile__name">{{ category.name }}</span>
+      </NuxtLink>
     </v-slide-item>
   </v-slide-group>
 </template>
@@ -48,14 +21,47 @@ export default {
 </script>
 
 <style lang="scss" scoped>
-.v-card {
-  border-color: #032353;
-}
-.v-card:not(.on-hover) {
-  opacity: 0.9;
-  border-color: #08449c;
-}
-.routerLink {
+.category-tile {
   text-decoration: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  width: 116px;
+  padding: 18px 8px 14px;
+  margin: 6px 8px;
+  border-radius: 20px;
+  background: #fff;
+  border: 1px solid #eef0f5;
+  transition: transform 0.25s ease, box-shadow 0.25s ease,
+    border-color 0.25s ease;
+
+  &:hover {
+    transform: translateY(-4px);
+    border-color: transparent;
+    box-shadow: 0 16px 32px -16px rgba(43, 75, 163, 0.45);
+  }
+}
+
+.category-tile__icon {
+  width: 68px;
+  height: 68px;
+  border-radius: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #eaf0ff, #f5f7fb);
+  overflow: hidden;
+  transition: background 0.25s ease;
+}
+
+.category-tile__name {
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #1c2340;
+  text-align: center;
+  line-height: 1.2;
 }
 </style>

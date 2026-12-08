@@ -5,7 +5,7 @@
       <v-row class="d-flex align-center">
         <v-row class="d-flex flex-row align-center flex-nowrap">
           <NuxtLink to="/" class="d-none d-md-block">
-            <img width="148px" class="mt-2" src="/megashop-logo.png" />
+            <img class="mt-2 brand-logo" src="/megashop-logo.png" alt="Megashop" />
           </NuxtLink>
 
           <v-text-field
@@ -493,4 +493,15 @@ export default {
   },
 }
 </script>
-<style scoped></style>
+<style scoped>
+.brand-logo {
+  display: block;
+  width: 190px;
+  flex-shrink: 0;
+}
+@media (max-width: 1264px) {
+  .brand-logo {
+    width: 168px;
+  }
+}
+</style>
