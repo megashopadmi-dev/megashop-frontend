@@ -333,27 +333,35 @@ export default {
     },
     deleteUser(item) {
       this.$swal({
-        title: `¿Eliminar al usuario: ${item.item.name}?`,
-        text: 'Esta acción eliminara definitivamente al usuario y toda la información relacionada',
+        title: `¿Eliminar al usuario ${item.item.name} ${item.item.lastName || ''}?`,
+        text: `Rol: ${item.item.role}. Se eliminará definitivamente su cuenta de acceso y toda la información relacionada. Esta acción no se puede deshacer.`,
         icon: 'error',
         showCancelButton: true,
         confirmButtonColor: '#3085d6',
         cancelButtonColor: '#d33',
-        confirmButtonText: 'Si, Eliminar!',
+        confirmButtonText: 'Sí, eliminar',
         cancelButtonText: 'Cancelar',
       }).then(async (result) => {
         if (result.isConfirmed) {
           try {
-            await this.$axios.$delete(`/user/deleteUserAlly/${item.item._id}`)
+            const res = await this.$axios.$delete(
+              `/user/delete/${item.item._id}`
+            )
             this.$swal(
-              'Eliminado!',
-              `El usuario se  eliminó correctamente`,
+              '¡Eliminado!',
+              (res && res.message) || 'El usuario se eliminó correctamente',
               'success'
             )
-
             this.getUser()
           } catch (error) {
-            this.$swal('error!', `${error}`, 'error')
+            const data = error.response && error.response.data
+            this.$swal(
+              'No se pudo eliminar',
+              (data && data.message) ||
+                'Ocurrió un error al eliminar el usuario. Inténtelo de nuevo.',
+              'error'
+            )
+            this.getUser()
           }
         }
       })
