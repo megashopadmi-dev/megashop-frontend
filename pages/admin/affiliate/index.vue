@@ -16,98 +16,113 @@
       <v-spacer></v-spacer>
 
       <v-dialog v-model="dialog" max-width="800px" persistent>
-        <!--   <template v-slot:activator="{ on, attrs }">
+        <template #activator="{ on, attrs }">
           <v-btn
             color="primary"
             dark
-            class="mb-2 text-capitalize"
+            depressed
+            class="text-capitalize"
             v-bind="attrs"
             v-on="on"
-            >Nuevo Aliados<v-icon right> mdi-plus </v-icon></v-btn
           >
-        </template> -->
+            Nuevo Aliado
+            <v-icon right> mdi-plus </v-icon>
+          </v-btn>
+        </template>
         <v-card>
           <v-toolbar color="blue" dark dense flat>
             <v-toolbar-title class="body-1">Nuevo Aliado</v-toolbar-title>
           </v-toolbar>
           <v-card-text>
             <v-container>
+              <v-alert
+                type="info"
+                text
+                dense
+                class="mb-6 body-2"
+                icon="mdi-email-outline"
+              >
+                Se creará la cuenta del aliado y le llegará su contraseña por
+                correo. Después, el aliado completa su perfil (fotos, redes
+                sociales y dirección) desde su cuenta.
+              </v-alert>
               <v-form ref="form" v-model="valid" lazy-validation>
                 <v-row>
-                  <v-col cols="12" class="">
+                  <v-col cols="12" sm="6" class="py-1">
                     <v-text-field
-                      v-model="formAffiliate.name"
+                      v-model="formAlly.name"
                       :rules="nameRules"
-                      counter="100"
                       outlined
                       dense
                       required
-                      label="Nombre del aliado"
+                      label="Nombres"
                     ></v-text-field>
                   </v-col>
-                  <v-col cols="12" class="my-n2">
+                  <v-col cols="12" sm="6" class="py-1">
                     <v-text-field
-                      v-model="formAffiliate.facebook"
+                      v-model="formAlly.lastName"
+                      :rules="lastNameRules"
                       outlined
                       dense
-                      :rules="facebookRules"
-                      counter="200"
                       required
-                      label="Url de facebook"
+                      label="Apellidos"
                     ></v-text-field>
                   </v-col>
-                  <v-col cols="12" class="my-n2">
+                  <v-col cols="12" sm="6" class="py-1">
                     <v-text-field
-                      v-model="formAffiliate.instagram"
+                      v-model="formAlly.email"
+                      :rules="emailRules"
                       outlined
                       dense
-                      :rules="instagramRules"
-                      counter="200"
                       required
-                      label="Url de Instagram"
+                      type="email"
+                      label="Correo"
                     ></v-text-field>
                   </v-col>
-                  <v-col cols="12" class="my-n2">
+                  <v-col cols="12" sm="6" class="py-1">
                     <v-text-field
-                      v-model="formAffiliate.twitter"
+                      v-model="formAlly.phone"
+                      :rules="phoneRules"
                       outlined
                       dense
-                      :rules="twitterRules"
-                      counter="200"
                       required
-                      label="Url de Twitter"
+                      prefix="+593"
+                      maxlength="9"
+                      counter="9"
+                      label="Celular (sin el 0)"
                     ></v-text-field>
                   </v-col>
-                  <v-col cols="12" class="my-n2">
-                    <v-file-input
-                      color="deep-purple accent-4"
-                      :rules="rulesImage"
-                      required
-                      dense
+                  <v-col cols="12" sm="6" class="py-1">
+                    <v-text-field
+                      v-model="formAlly.cedula"
+                      :rules="cedulaRules"
                       outlined
-                      accept="image/*"
-                      label="Imagen del Afiliado"
-                      @change="selectFile"
-                    >
-                      <template #selection="{ index, text }">
-                        <v-chip
-                          v-if="index < 2"
-                          color="deep-purple accent-4"
-                          dark
-                          label
-                          small
-                        >
-                          {{ text }}
-                        </v-chip>
-
-                        <span
-                          v-else-if="index === 2"
-                          class="text-overline grey--text text--darken-3 mx-2"
-                        >
-                          +{{ files.length - 2 }} File(s)
-                        </span>
-                      </template>
-                    </v-file-input>
+                      dense
+                      required
+                      maxlength="13"
+                      counter="13"
+                      label="Cédula o RUC"
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6" class="py-1">
+                    <v-text-field
+                      v-model="formAlly.province"
+                      :rules="[(v) => !!v || 'La provincia es requerida']"
+                      outlined
+                      dense
+                      required
+                      label="Provincia"
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6" class="py-1">
+                    <v-text-field
+                      v-model="formAlly.city"
+                      :rules="[(v) => !!v || 'La ciudad es requerida']"
+                      outlined
+                      dense
+                      required
+                      label="Ciudad"
+                    ></v-text-field>
                   </v-col>
                 </v-row>
               </v-form>
@@ -119,6 +134,7 @@
               color="blue darken-1"
               class="text-capitalize"
               text
+              :disabled="loading"
               @click="close"
               >Cancelar</v-btn
             >
@@ -126,9 +142,8 @@
               color="blue darken-1"
               depressed
               class="text-capitalize white--text"
-              :disabled="!valid"
               :loading="loading"
-              @click="newAffiliate()"
+              @click="newAlly()"
               >Crear Aliado</v-btn
             >
           </v-card-actions>
@@ -175,115 +190,102 @@ export default {
     dialog: false,
     valid: true,
     loading: false,
-    // Rules
+    // Reglas
     nameRules: [
-      (v) => !!v || 'El nombre de la categoria es requerido',
+      (v) => !!v || 'Los nombres son requeridos',
       (v) => (v && v.length <= 100) || 'El tamaño máximo es de 100 caracteres',
     ],
-    facebookRules: [
-      (v) => !!v || 'La descripción de facebook es requerida',
-      (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
+    lastNameRules: [
+      (v) => !!v || 'Los apellidos son requeridos',
+      (v) => (v && v.length <= 100) || 'El tamaño máximo es de 100 caracteres',
     ],
-    instagramRules: [
-      (v) => !!v || 'La descripción de instagram es requerida',
-      (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
+    emailRules: [
+      (v) => !!v || 'El correo es requerido',
+      (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v) || 'Ingrese un correo válido',
     ],
-    twitterRules: [
-      (v) => !!v || 'La descripción de twitter es requeurida',
-      (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
+    phoneRules: [
+      (v) => !!v || 'El celular es requerido',
+      (v) => /^\d{9}$/.test(v) || 'Ingrese los 9 dígitos del celular sin el 0',
     ],
-    rulesImage: [
-      (value) => !!value || 'La imagen es requerida',
-      (value) =>
-        !value ||
-        value.size < 2000000 ||
-        'El tamaño máximo de la imagen es de 2 MB!',
+    cedulaRules: [
+      (v) => !!v || 'La cédula o RUC es requerida',
+      (v) =>
+        /^(\d{10}|\d{13})$/.test(v) ||
+        'La cédula tiene 10 dígitos y el RUC 13 dígitos',
     ],
-    // Form affiliate
-    formAffiliate: {
+    // Formulario del aliado
+    formAlly: {
       name: '',
-      description: '',
-      image: '',
-      imageSelected: null,
+      lastName: '',
+      email: '',
+      phone: '',
+      cedula: '',
+      province: '',
+      city: '',
     },
   }),
   methods: {
     to() {
-      this.$router.push(-1)
+      this.$router.back()
     },
-    async newAffiliate() {
+    async newAlly() {
+      if (!this.$refs.form.validate()) return
+      this.loading = true
       try {
-        if (this.$refs.form.validate()) {
-          this.loading = true
-          /// upload image cloudinary
-          const instanceResult = await this.$cloudinary.upload(
-            this.formAffiliate.imageSelected,
-            {
-              folder: 'affiliates',
-              uploadPreset: 'megashop_unsigned',
-            }
-          )
-          this.formAffiliate.image = instanceResult.secure_url
-
-          const affiliateData = {
-            name: this.formAffiliate.name,
-            image: this.formAffiliate.image,
-            facebook: this.formAffiliate.facebook,
-            instagram: this.formAffiliate.instagram,
-            twitter: this.formAffiliate.twitter,
-          }
-          await this.$axios.$post(`/affiliate/create`, affiliateData)
-
-          this.$swal({
-            icon: 'success',
-            title: 'Aliado Agregado',
-            text: 'El aliado se agrego correctamente',
-          })
-          this.loading = false
-          this.close()
-          this.getAffiliates()
-        }
+        const res = await this.$axios.$post('/user/createUser/', {
+          name: this.formAlly.name.trim(),
+          lastName: this.formAlly.lastName.trim(),
+          email: this.formAlly.email.trim().toLowerCase(),
+          phone: `+593${this.formAlly.phone}`,
+          cedula: this.formAlly.cedula,
+          province: this.formAlly.province.trim(),
+          city: this.formAlly.city.trim(),
+          role: 'aliado',
+        })
+        this.loading = false
+        this.close()
+        this.$swal({
+          icon: 'success',
+          title: 'Aliado creado',
+          text:
+            (res && res.message) ||
+            'La cuenta del aliado se creó y se le envió su contraseña por correo.',
+        })
+        this.getAffiliates()
       } catch (error) {
         this.loading = false
-
+        const data = error.response && error.response.data
+        const text =
+          (data && data.message) ||
+          (data && data.errors && data.errors[0] && data.errors[0].msg) ||
+          'No se pudo crear el aliado. Revise los datos e inténtelo de nuevo.'
         this.$swal({
           icon: 'error',
-          title: 'Error al agregar el aliado',
-          text: 'Por favor verifique todos los campos e intentelo nuevamente',
+          title: 'Error al crear el aliado',
+          text,
         })
       }
     },
     close() {
       this.dialog = false
-      this.formAffiliate.name = ''
-      this.formAffiliate.facebook = ''
-      this.formAffiliate.instagram = ''
-      this.formAffiliate.twitter = ''
-      this.formAffiliate.image = ''
-      this.formAffiliate.imageSelected = null
+      this.formAlly = {
+        name: '',
+        lastName: '',
+        email: '',
+        phone: '',
+        cedula: '',
+        province: '',
+        city: '',
+      }
+      if (this.$refs.form) this.$refs.form.resetValidation()
     },
     async getAffiliates() {
       try {
-        const affiliates = await this.$axios.$get(`/affiliate/getAllAdmin`)
+        const affiliates = await this.$axios.$get(`/allies/getAllAdmin`)
         this.affiliates = affiliates.data
       } catch (error) {
         this.affiliates = []
       }
-    },
-    selectFile(event) {
-      // Reference to the DOM input element
-
-      // Ensure that you have a file before attempting to read it
-
-      // create a new FileReader to read this image and convert to base64 format
-      const reader = new FileReader()
-      // Define a callback function to run, when FileReader finishes its job
-      reader.onload = (e) => {
-        // Note: arrow function used here, so that "this.imageData" refers to the imageData of Vue component
-        // Read image as base64 and set to imageData
-        this.formAffiliate.imageSelected = e.target.result
-      }
-      reader.readAsDataURL(event)
     },
   },
 }
