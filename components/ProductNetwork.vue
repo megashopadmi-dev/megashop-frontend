@@ -22,7 +22,7 @@ export default {
       if (!promotion || !promotion.value) return ''
       return promotion.typePromotion === 'percentaje'
         ? `-${promotion.value}%`
-        : `-$${promotion.value}`
+        : `-$${Number(promotion.value).toFixed(2)}`
     },
     roundPrice(price) {
       return Math.round(price * 100) / 100

@@ -7,14 +7,29 @@
           <v-carousel
             cycle
             interval="5000"
-            height="auto"
+            height="420"
             hide-delimiter-background
+            :hide-delimiters="banners.length < 2"
             delimiter-icon="mdi-minus"
             :show-arrows="banners.length > 1"
             show-arrows-on-hover
           >
             <v-carousel-item v-for="(item, i) in banners" :key="i">
-              <v-img :src="item.image" width="100%" class="home-hero__img">
+              <!-- Fondo difuminado: el banner se ve completo sea cual sea su formato -->
+              <div
+                class="home-hero__backdrop"
+                :style="{
+                  backgroundImage: `url(${optimizeImage(item.image, 200)})`,
+                }"
+              />
+              <v-img
+                :src="optimizeImage(item.image, 1600)"
+                height="100%"
+                width="100%"
+                contain
+                eager
+                class="home-hero__img"
+              >
                 <template #placeholder>
                   <div class="home-hero__placeholder" />
                 </template>
@@ -164,6 +179,7 @@ import Category from '../components/Category.vue'
 import Product from '../components/Product.vue'
 import ProductVip from '../components/ProductVip.vue'
 import ProductNetwork from '../components/ProductNetwork.vue'
+import { optimizeImage } from '../utils/cloudinary'
 export default {
   components: { Category },
   async asyncData({ $axios, $auth }) {
@@ -269,6 +285,7 @@ export default {
   },
 
   methods: {
+    optimizeImage,
     async searchProduct() {
       try {
         this.search = this.$store.getters.getSearchProduct
@@ -367,11 +384,44 @@ export default {
   background: #0f1d4a;
 }
 
+.home-hero__backdrop {
+  position: absolute;
+  inset: -24px;
+  background-size: cover;
+  background-position: center;
+  filter: blur(22px) brightness(0.7) saturate(1.2);
+  transform: scale(1.1);
+}
+
+.home-hero__img {
+  position: relative;
+}
+
 .home-hero__placeholder {
   width: 100%;
   height: 100%;
   min-height: 180px;
   background: linear-gradient(120deg, #1f3a8a, #2b4ba3, #4f7cff);
+}
+
+/* Altura del banner según el ancho de pantalla */
+.home-hero ::v-deep .v-carousel,
+.home-hero ::v-deep .v-carousel__item {
+  height: 420px !important;
+}
+
+@media (max-width: 960px) {
+  .home-hero ::v-deep .v-carousel,
+  .home-hero ::v-deep .v-carousel__item {
+    height: 320px !important;
+  }
+}
+
+@media (max-width: 600px) {
+  .home-hero ::v-deep .v-carousel,
+  .home-hero ::v-deep .v-carousel__item {
+    height: 220px !important;
+  }
 }
 
 .home-hero ::v-deep .v-carousel__controls .v-btn {

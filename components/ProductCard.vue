@@ -3,7 +3,7 @@
     <article class="product-card">
       <div class="product-card__media">
         <v-img
-          :src="product.image && product.image[0]"
+          :src="optimizeImage(product.image && product.image[0], 600)"
           :alt="product.name"
           aspect-ratio="1"
           contain
@@ -37,6 +37,7 @@
 </template>
 
 <script>
+import { optimizeImage } from '../utils/cloudinary'
 export default {
   props: {
     product: { type: Object, required: true },
@@ -47,6 +48,7 @@ export default {
     tag: { type: String, default: '' },
   },
   methods: {
+    optimizeImage,
     format(value) {
       const num = Number(value)
       if (Number.isNaN(num)) return value

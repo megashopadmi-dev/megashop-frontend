@@ -6,7 +6,11 @@
         class="category-tile"
       >
         <div class="category-tile__icon">
-          <v-img height="100%" width="100%" :src="category.image" />
+          <v-img
+            height="100%"
+            width="100%"
+            :src="optimizeImage(category.image, 200)"
+          />
         </div>
         <span class="category-tile__name">{{ category.name }}</span>
       </NuxtLink>
@@ -15,8 +19,10 @@
 </template>
 
 <script>
+import { optimizeImage } from '../utils/cloudinary'
 export default {
   props: ['categories', 'router'],
+  methods: { optimizeImage },
 }
 </script>
 

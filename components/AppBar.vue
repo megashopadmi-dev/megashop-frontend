@@ -10,19 +10,26 @@
 
           <v-text-field
             v-model="search"
-            class="mx-4 mx-md-8 mx-lg-16"
-            append-icon="mdi-magnify"
-            label="Buscar producto"
+            class="search-field mx-4 mx-md-3 mx-lg-10"
+            prepend-inner-icon="mdi-magnify"
+            placeholder="Buscar producto"
+            solo
+            flat
+            dense
+            rounded
+            clearable
             single-line
             hide-details
+            background-color="rgba(255, 255, 255, 0.16)"
             @keyup="searchProducts()"
+            @click:clear="clearSearch()"
           ></v-text-field>
 
           <v-btn
             v-for="(link, i) in links"
             :key="i"
             v-bind="link"
-            class="hidden-sm-and-down text-capitalize mx-1"
+            class="nav-btn hidden-sm-and-down text-capitalize mx-1"
             text
             nuxt
             :to="link.to"
@@ -35,12 +42,12 @@
               v-if="!$auth.loggedIn"
               nuxt
               to="/auth/login"
-              class="text-capitalize blue-grey"
+              class="nav-btn text-capitalize blue-grey"
               >Acceder</v-btn
             >
             <v-btn
               v-if="!$auth.loggedIn"
-              class="text-capitalize blue-grey mx-2"
+              class="nav-btn text-capitalize blue-grey mx-2"
               @click="loadProvinces()"
             >
               Registro
@@ -444,8 +451,12 @@ export default {
       this.citys = []
     },
     searchProducts() {
-      this.$store.dispatch('searchProducts', this.search)
+      this.$store.dispatch('searchProducts', this.search || '')
       this.$root.$emit('searchProductAppBar')
+    },
+    clearSearch() {
+      this.search = ''
+      this.searchProducts()
     },
 
     async newUser() {
@@ -501,7 +512,33 @@ export default {
 }
 @media (max-width: 1264px) {
   .brand-logo {
-    width: 168px;
+    width: 150px;
   }
+  /* Botones más compactos para que quepa todo entre 960px y 1264px */
+  .nav-btn.v-btn {
+    padding: 0 10px !important;
+    min-width: 0 !important;
+    letter-spacing: 0.02em;
+  }
+}
+
+/* Buscador: nunca más estrecho que 180px */
+.search-field {
+  flex: 1 1 auto;
+  min-width: 180px;
+  max-width: 420px;
+}
+@media (max-width: 1264px) {
+  .search-field {
+    min-width: 140px;
+  }
+}
+.search-field >>> input,
+.search-field >>> input::placeholder,
+.search-field >>> .v-icon {
+  color: #fff !important;
+}
+.search-field >>> input::placeholder {
+  opacity: 0.8;
 }
 </style>

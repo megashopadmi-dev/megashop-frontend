@@ -19,7 +19,7 @@ export default {
       if (!promotion || !promotion.value) return ''
       return promotion.typePromotion === 'percentaje'
         ? `-${promotion.value}%`
-        : `-$${promotion.value}`
+        : `-$${Number(promotion.value).toFixed(2)}`
     },
     calculatePrice(pricePvp, promotion) {
       if (promotion.typePromotion === 'percentaje') {
