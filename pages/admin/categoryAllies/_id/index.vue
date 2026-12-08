@@ -162,6 +162,76 @@
         </v-card-actions>
       </v-card>
     </v-dialog>
+
+    <!-- Aliados de esta categoría -->
+    <section v-if="category && category._id" class="cd-allies">
+      <div class="cd-allies__head">
+        <div>
+          <span class="cd-eyebrow">Aliados</span>
+          <h2>
+            {{ allies.length }}
+            {{ allies.length === 1 ? 'aliado' : 'aliados' }} en
+            {{ category.name }}
+          </h2>
+        </div>
+        <v-btn
+          rounded
+          depressed
+          color="primary"
+          class="text-none font-weight-bold"
+          @click="openAdd"
+        >
+          <v-icon left>mdi-plus</v-icon>
+          Agregar aliado
+        </v-btn>
+      </div>
+
+      <div v-if="allies.length" class="cd-allies__grid">
+        <div v-for="ally in allies" :key="ally._id" class="cd-ally">
+          <NuxtLink :to="`/admin/affiliate/${ally._id}`" class="cd-ally__main">
+            <v-avatar size="44" color="#eef2fd">
+              <v-img v-if="ally.imageProfile" :src="ally.imageProfile" />
+              <span v-else class="cd-ally__initial">{{
+                (ally.name || '?').charAt(0).toUpperCase()
+              }}</span>
+            </v-avatar>
+            <div class="cd-ally__text">
+              <span class="cd-ally__name">{{ ally.name }}</span>
+              <span
+                class="cd-ally__state"
+                :class="ally.state ? 'is-on' : 'is-off'"
+                >{{ ally.state ? 'Activo' : 'Inactivo' }}</span
+              >
+            </div>
+          </NuxtLink>
+          <v-btn
+            small
+            rounded
+            outlined
+            color="primary"
+            class="text-none font-weight-bold"
+            @click="openMove(ally)"
+          >
+            <v-icon left small>mdi-swap-horizontal</v-icon>
+            Mover
+          </v-btn>
+        </div>
+      </div>
+      <div v-else class="cd-allies__empty">
+        Esta categoría todavía no tiene aliados. Usa “Agregar aliado” para
+        traer uno de otra categoría o crea uno nuevo en
+        <NuxtLink to="/admin/affiliate">Aliados</NuxtLink>.
+      </div>
+    </section>
+
+    <ally-category-dialog
+      v-model="moveDialog"
+      :allies="allAllies"
+      :categories="categories"
+      :fixed-ally="moveAlly"
+      :target-category="moveTarget"
+      @saved="loadAllies"
+    />
   </v-container>
 </template>
 <script>
@@ -204,6 +274,12 @@ export default {
           'El tamaño máximo de la imagen es de 2 MB!',
       ],
       category: [],
+      allies: [],
+      allAllies: [],
+      categories: [],
+      moveDialog: false,
+      moveAlly: null,
+      moveTarget: '',
       form: {
         idCategory: '',
         name: '',
@@ -227,7 +303,37 @@ export default {
       }
     },
   },
+  mounted() {
+    this.loadAllies()
+  },
   methods: {
+    async loadAllies() {
+      const id = this.$route.params.id
+      const [allies, categories] = await Promise.all([
+        this.$axios.$get('/allies/getAllAdmin').catch(() => null),
+        this.$axios.$get('/categoryAllies/getAllAdmin').catch(() => null),
+      ])
+      if (allies) {
+        this.allAllies = allies.data || []
+        this.allies = this.allAllies
+          .filter((a) => {
+            const c = a.category
+            return (c && typeof c === 'object' ? c._id : c) === id
+          })
+          .sort((a, b) => (a.name || '').localeCompare(b.name || '', 'es'))
+      }
+      if (categories) this.categories = categories.data || []
+    },
+    openMove(ally) {
+      this.moveAlly = ally
+      this.moveTarget = ''
+      this.moveDialog = true
+    },
+    openAdd() {
+      this.moveAlly = null
+      this.moveTarget = this.$route.params.id
+      this.moveDialog = true
+    },
     getImgUrl(urlImage) {
       const image = `${this.$config.baseImageURL}/${urlImage}`
       return image
@@ -330,6 +436,18 @@ export default {
       }
     },
     deleteCategory(category) {
+      if (this.allies.length) {
+        this.$swal({
+          icon: 'info',
+          title: 'La categoría tiene aliados',
+          text: `Mueve primero ${
+            this.allies.length === 1
+              ? 'su aliado'
+              : `sus ${this.allies.length} aliados`
+          } a otra categoría y luego podrás eliminarla.`,
+        })
+        return
+      }
       this.$swal({
         title: `¿Eliminar categoria: ${category.name}?`,
         text: 'Esta acción eliminará definitivamente la categoría seleccionada',
@@ -368,6 +486,92 @@ export default {
 }
 </script>
 <style scoped>
+.cd-allies {
+  margin-top: 28px;
+}
+.cd-allies__head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.cd-allies__head h2 {
+  font-size: 1.35rem;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: #1c2340;
+}
+.cd-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: #4f7cff;
+  margin-bottom: 4px;
+}
+.cd-allies__grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+  gap: 12px;
+}
+.cd-ally {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 12px 14px;
+  background: #fff;
+  border: 1px solid #eef0f5;
+  border-radius: 18px;
+  box-shadow: 0 18px 36px -30px rgba(28, 35, 64, 0.45);
+}
+.cd-ally__main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  text-decoration: none;
+}
+.cd-ally__initial {
+  font-weight: 800;
+  color: #2b4ba3;
+}
+.cd-ally__text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cd-ally__name {
+  font-weight: 700;
+  color: #1c2340;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cd-ally__main:hover .cd-ally__name {
+  color: #2b4ba3;
+}
+.cd-ally__state {
+  font-size: 0.78rem;
+  font-weight: 600;
+}
+.cd-ally__state.is-on {
+  color: #16a34a;
+}
+.cd-ally__state.is-off {
+  color: #dc2626;
+}
+.cd-allies__empty {
+  padding: 22px;
+  text-align: center;
+  color: #6b7490;
+  border: 1px dashed #d8dde9;
+  border-radius: 18px;
+  background: #fff;
+}
 .cropper {
   height: 400px;
   background: #ddd;
