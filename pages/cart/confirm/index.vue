@@ -1,303 +1,298 @@
 <template>
-  <v-container>
-    <v-toolbar color="primary" dark dense flat>
-      <v-toolbar-title class="h5 ml-2"
-        >Detalle de Orden de Pago</v-toolbar-title
-      >
-    </v-toolbar>
+  <div class="co">
+    <v-container class="pt-6 pb-12">
+      <!-- Migas de pan -->
+      <nav class="co-crumbs">
+        <button type="button" class="co-back" aria-label="Volver a datos de envío" @click="$router.push('/cart/checkout')">
+          <v-icon small>mdi-arrow-left</v-icon>
+        </button>
+        <NuxtLink to="/">Inicio</NuxtLink>
+        <v-icon x-small>mdi-chevron-right</v-icon>
+        <NuxtLink to="/cart">Carrito</NuxtLink>
+        <v-icon x-small>mdi-chevron-right</v-icon>
+        <NuxtLink to="/cart/checkout">Datos de envío</NuxtLink>
+        <v-icon x-small>mdi-chevron-right</v-icon>
+        <span class="co-crumbs__current">Confirmar</span>
+      </nav>
 
-    <v-row>
-      <v-col cols="12" md="6" class="mt-4">
-        <v-row>
-          <v-col cols="12" md="12">
-            <v-text-field
-              v-model="informationPayment.cedula"
-              label="Cedula o Ruc"
-              rounded
-              outlined
-              type="number"
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="12" md="6" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.name"
-              label="Nombre"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="12" md="6" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.lastName"
-              label="Apellido"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="6" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.province"
-              label="Provincia"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="6" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.city"
-              label="Ciudad"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="12" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.main_street"
-              label="Calle principal"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="12" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.secondary_street"
-              label="Calle Secundaria"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="12" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.sector_or_barrio"
-              label="Sector / Barrio"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-          <v-col cols="6" md="12" class="mt-n10">
-            <v-text-field
-              v-model="informationPayment.house_number_or_reference"
-              label="Numero de Casa  / Referencia"
-              rounded
-              outlined
-              dense
-              readonly
-            ></v-text-field>
-          </v-col>
-        </v-row>
-      </v-col>
-      <v-col cols="12" md="6" class="mt-2">
-        <v-container class="blue-grey lighten-5">
-          <h3>Su Pedido</h3>
+      <header class="co-head">
+        <div>
+          <span class="co-eyebrow">Último paso</span>
+          <h1 class="co-title">Revisa y confirma tu pedido</h1>
+        </div>
+        <ol class="co-steps">
+          <li class="is-done">
+            <span><v-icon x-small color="white">mdi-check</v-icon></span>
+            Carrito
+          </li>
+          <li class="is-done">
+            <span><v-icon x-small color="white">mdi-check</v-icon></span>
+            Envío y pago
+          </li>
+          <li class="is-active"><span>3</span> Confirmar</li>
+        </ol>
+      </header>
 
-          <!-- Data Products -->
-          <v-data-table
-            :headers="headers"
-            :items="$store.getters.getProductCart"
-            class="elevation-1"
-            hide-default-footer
-            disable-pagination
-          >
-            <template #[`item.name`]="{ item }">
-              <span> {{ item.productsCart.name }}</span>
-            </template>
+      <!-- Carrito vacío -->
+      <div v-if="!products.length" class="co-empty">
+        <div class="co-empty__icon">
+          <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
+        </div>
+        <h2>Tu carrito está vacío</h2>
+        <p>Agrega productos antes de confirmar un pedido.</p>
+        <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/">
+          <v-icon left>mdi-storefront-outline</v-icon>
+          Ver productos
+        </v-btn>
+      </div>
 
-            <template #[`item.pricePvp`]="{ item }">
-              <div v-if="$auth.user">
-                <span v-if="$auth.user.role === 'networking'">
-                  $ {{ item.productsCart.pricePartnetValue.toFixed(2) }}</span
-                >
-                <span
-                  v-if="
-                    $auth.user.role === 'cliente' ||
-                    $auth.user.role === 'distribuidor' ||
-                    $auth.user.role === 'administrador' ||
-                    !$auth.user
-                  "
-                >
-                  $ {{ item.productsCart.pricePvp.toFixed(2) }}</span
-                >
-                <span v-if="$auth.user.role === 'vip'">
-                  $ {{ item.productsCart.priceVipValue.toFixed(2) }}</span
-                >
+      <!-- Faltan los datos de envío (p. ej. recargó la página) -->
+      <div v-else-if="!hasInfo" class="co-empty">
+        <div class="co-empty__icon">
+          <v-icon size="44" color="primary">mdi-truck-outline</v-icon>
+        </div>
+        <h2>Faltan tus datos de envío</h2>
+        <p>Completa tus datos y la dirección de entrega para revisar el pedido.</p>
+        <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/cart/checkout">
+          <v-icon left>mdi-clipboard-text-outline</v-icon>
+          Completar datos
+        </v-btn>
+      </div>
+
+      <v-row v-else>
+        <v-col cols="12" md="7" lg="8">
+          <!-- Datos del cliente -->
+          <section class="co-card">
+            <h2 class="co-card__title">
+              <span class="co-card__num"><v-icon x-small color="primary">mdi-account-outline</v-icon></span>
+              Tus datos
+              <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
+            </h2>
+            <dl class="cf-grid">
+              <div>
+                <dt>Nombre</dt>
+                <dd>{{ info.name }} {{ info.lastName }}</dd>
               </div>
-              <div v-else>
-                <span> $ {{ item.productsCart.pricePvp.toFixed(2) }}</span>
+              <div>
+                <dt>{{ String(info.cedula || '').length === 13 ? 'RUC' : 'Cédula' }}</dt>
+                <dd>{{ info.cedula }}</dd>
               </div>
-            </template>
-            <template #[`item.quantity`]="{ item }">
-              <span> {{ item.quantity }}</span>
-            </template>
-            <template #[`item.valorFinal`]="{ item }">
-              <div v-if="$auth.user">
-                <span v-if="$auth.user.role === 'networking'">
-                  $
-                  {{
-                    (
-                      item.productsCart.pricePartnetValue * item.quantity
-                    ).toFixed(2)
-                  }}</span
-                >
-                <span
-                  v-if="
-                    $auth.user.role === 'cliente' ||
-                    $auth.user.role === 'distribuidor' ||
-                    $auth.user.role === 'administrador' ||
-                    !$auth.user
-                  "
-                >
-                  $
-                  {{
-                    (item.productsCart.pricePvp * item.quantity).toFixed(2)
-                  }}</span
-                >
-                <span v-if="$auth.user.role === 'vip'">
-                  $
-                  {{
-                    (item.productsCart.priceVipValue * item.quantity).toFixed(2)
-                  }}</span
-                >
-              </div>
-              <div v-else>
-                <span>
-                  $
-                  {{
-                    (item.productsCart.pricePvp * item.quantity).toFixed(2)
-                  }}</span
-                >
-              </div>
-            </template>
-          </v-data-table>
+            </dl>
+          </section>
 
-          <!-- Type Delivery  -->
-          <v-card class="pa-2 my-2">
-            <h4>Tipo de Envio Seleccionado</h4>
-            <p>{{ getTypeDelivery(infoEnvio.tipoEnvio) }}</p>
-          </v-card>
-
-          <!-- Detail order -->
-          <v-card class="pa-4">
-            <div class="d-flex justify-space-between">
-              <h4>Sub total</h4>
-              <span> ${{ $store.getters.getSubTotal }} </span>
-            </div>
-            <v-divider></v-divider>
-            <div class="d-flex justify-space-between">
-              <h4>Total Iva</h4>
-              <span> ${{ $store.getters.getTotalIva }} </span>
-            </div>
-            <v-divider></v-divider>
-            <div class="d-flex justify-space-between">
-              <h4>Costo de Envio</h4>
-              <span> $ {{ infoEnvio.costoEnvio }}</span>
-            </div>
-            <v-divider></v-divider>
-            <div class="d-flex justify-space-between">
-              <h4>Total a pagar</h4>
-              <b>$ {{ $store.getters.getTotal }}</b>
-            </div>
-          </v-card>
-          <v-divider></v-divider>
-          <v-col>
-            <div>
-              <h4>
-                Método de pago seleccionado:
-                {{ getTypePayment(infoTypePayment) }}
-              </h4>
-            </div>
-          </v-col>
-
-          <div v-if="infoTypePayment === 'transfer'" class="text-justify">
-            <div class="d-flex flex-column">
-              <span>
-                Realiza tu pago directamente en nuestra cuenta bancaria: Gema
-                Andrea Garcia Mera 1313587550001 Produbanco Nro de cuenta:
-                12125119191 Tipo de cuenta: Ahorros Tu pedido no se procesará
-                hasta que se haya recibido el importe en nuestra cuenta. Una vez
-                realizado el pedido sube el comprobante de pago en la
-                plataforma.
+          <!-- Entrega -->
+          <section class="co-card">
+            <h2 class="co-card__title">
+              <span class="co-card__num"><v-icon x-small color="primary">mdi-map-marker-outline</v-icon></span>
+              Entrega
+              <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
+            </h2>
+            <div class="co-option is-selected cf-static">
+              <span class="co-option__icon">
+                <v-icon color="primary">{{ shippingOption.icon }}</v-icon>
               </span>
-              <v-btn
-                :loading="loadingSendOrder"
-                rounded
-                color="primary"
-                class="my-2"
-                dark
-                @click="createOrder()"
-              >
-                Realizar el Pedido
-              </v-btn>
-            </div>
-          </div>
-
-          <v-col v-else cols="12" class="pt-2">
-            <div>
-              <span>
-                Realiza tu pago en línea de manera segura, fácil y rápida.
+              <span class="co-option__text">
+                <b>{{ shippingOption.label }}</b>
+                <small>{{ shippingOption.detail }}</small>
               </span>
+              <span class="co-option__price">{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
+            </div>
+            <dl class="cf-grid">
+              <div class="cf-grid__wide">
+                <dt>Dirección</dt>
+                <dd>
+                  {{ info.main_street }}<template v-if="info.secondary_street"> y {{ info.secondary_street }}</template>
+                </dd>
+              </div>
+              <div>
+                <dt>Sector / Barrio</dt>
+                <dd>{{ info.sector_or_barrio || '—' }}</dd>
+              </div>
+              <div>
+                <dt>Ciudad y provincia</dt>
+                <dd>{{ [info.city, info.province].filter(Boolean).join(', ') }}</dd>
+              </div>
+              <div class="cf-grid__wide">
+                <dt>Número de casa / Referencia</dt>
+                <dd>{{ info.house_number_or_reference || '—' }}</dd>
+              </div>
+            </dl>
+          </section>
+
+          <!-- Productos -->
+          <section class="co-card">
+            <h2 class="co-card__title">
+              <span class="co-card__num"><v-icon x-small color="primary">mdi-package-variant-closed</v-icon></span>
+              Productos
+              <NuxtLink to="/cart" class="cf-edit">Editar</NuxtLink>
+            </h2>
+            <ul class="cf-products">
+              <li v-for="item in products" :key="item.productsCart._id">
+                <div class="co-items__img">
+                  <v-img :src="optimizeImage(imageOf(item.productsCart), 120)" aspect-ratio="1" contain />
+                </div>
+                <div class="cf-products__info">
+                  <b>{{ item.productsCart.name }}</b>
+                  <small>{{ item.quantity }} × ${{ money(unitPrice(item.productsCart)) }}</small>
+                </div>
+                <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <!-- Pago -->
+          <section class="co-card">
+            <h2 class="co-card__title">
+              <span class="co-card__num"><v-icon x-small color="primary">mdi-bank-outline</v-icon></span>
+              {{ isTransfer ? 'Pago por transferencia bancaria' : 'Pago en línea' }}
+            </h2>
+            <template v-if="isTransfer">
+              <p class="cf-note">
+                Transfiere <b>${{ money(grandTotal) }}</b> a la siguiente cuenta.
+                Tu pedido se procesa cuando recibamos el pago; después de
+                realizar el pedido podrás subir el comprobante desde el detalle de tu orden.
+              </p>
+              <dl class="cf-bank">
+                <div v-for="row in bankRows" :key="row.label">
+                  <dt>{{ row.label }}</dt>
+                  <dd>
+                    {{ row.value }}
+                    <button
+                      v-if="row.copy"
+                      type="button"
+                      class="cf-copy"
+                      :aria-label="`Copiar ${row.label}`"
+                      @click="copy(row.value, row.label)"
+                    >
+                      <v-icon x-small color="primary">mdi-content-copy</v-icon>
+                    </button>
+                  </dd>
+                </div>
+              </dl>
+            </template>
+            <template v-else>
+              <p class="cf-note">Realiza tu pago en línea de manera segura, fácil y rápida.</p>
               <div id="pp-button"></div>
-            </div>
-          </v-col>
+            </template>
+          </section>
+        </v-col>
 
-          <!--  <v-btn
-            class="my-2"
-            depressed
-            color="primary"
-            @click="createOrderPayPhone()"
-            >Test order</v-btn
-          > -->
-        </v-container>
-      </v-col>
-    </v-row>
-  </v-container>
+        <!-- Resumen -->
+        <v-col cols="12" md="5" lg="4">
+          <aside class="co-summary">
+            <h2 class="co-summary__title">
+              Resumen
+              <span>{{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }}</span>
+            </h2>
+
+            <div class="co-summary__rows">
+              <div class="co-summary__row">
+                <span>Subtotal</span>
+                <span>${{ money(subTotal) }}</span>
+              </div>
+              <div class="co-summary__row">
+                <span>IVA (12%)</span>
+                <span>${{ money(iva) }}</span>
+              </div>
+              <div class="co-summary__row">
+                <span>Envío</span>
+                <span>{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
+              </div>
+            </div>
+
+            <div class="co-summary__total">
+              <span>Total a pagar</span>
+              <span>${{ money(grandTotal) }}</span>
+            </div>
+
+            <v-btn
+              v-if="isTransfer"
+              x-large
+              block
+              rounded
+              depressed
+              color="primary"
+              class="co-cta text-none font-weight-bold mt-5"
+              :loading="loadingSendOrder"
+              @click="createOrder()"
+            >
+              <v-icon left>mdi-check-circle-outline</v-icon>
+              Realizar el pedido
+            </v-btn>
+            <p class="co-secure">
+              <v-icon x-small color="#16a34a">mdi-lock</v-icon>
+              Al confirmar aceptas los términos y condiciones de Megashop.
+            </p>
+          </aside>
+        </v-col>
+      </v-row>
+    </v-container>
+
+    <!-- Barra fija en celular -->
+    <div v-if="products.length && hasInfo && isTransfer" class="co-mobilebar d-md-none">
+      <div>
+        <span class="co-mobilebar__label">Total a pagar</span>
+        <span class="co-mobilebar__value">${{ money(grandTotal) }}</span>
+      </div>
+      <v-btn
+        large
+        rounded
+        depressed
+        color="primary"
+        class="text-none font-weight-bold"
+        :loading="loadingSendOrder"
+        @click="createOrder()"
+      >
+        Realizar el pedido
+      </v-btn>
+    </div>
+  </div>
 </template>
+
 <script>
+import { optimizeImage } from '../../../utils/cloudinary'
+
+const SHIPPING = {
+  physical: {
+    icon: 'mdi-storefront-outline',
+    label: 'Retiro en el local',
+    detail: 'Miguel Riofrío entre Bolívar y Bernardo Valdivieso, Loja',
+  },
+  site: {
+    icon: 'mdi-moped-outline',
+    label: 'Delivery en la ciudad de Loja',
+    detail: 'Entrega a domicilio dentro de la ciudad',
+  },
+  province: {
+    icon: 'mdi-truck-fast-outline',
+    label: 'Envío provincial y nacional',
+    detail: 'Provincia de Loja y resto del país',
+  },
+}
+
 export default {
   data: () => ({
-    headers: [
-      {
-        text: 'Nombre del Producto',
-        align: 'start',
-        value: 'name',
-      },
-      { text: 'Valor unitario', value: 'pricePvp' },
-      { text: 'Cntd', value: 'quantity' },
-      { text: 'Valor Final', value: 'valorFinal' },
+    bankRows: [
+      { label: 'Banco', value: 'Produbanco' },
+      { label: 'Tipo de cuenta', value: 'Ahorros' },
+      { label: 'Número de cuenta', value: '12125119191', copy: true },
+      { label: 'Titular', value: 'Gema Andrea Garcia Mera' },
+      { label: 'RUC', value: '1313587550001', copy: true },
     ],
-    products: [],
     loadingSendOrder: false,
   }),
   head() {
     return {
-      title: 'Payment',
+      title: 'Confirmar pedido',
       script: [
         {
           hid: 'payphone',
           src: 'https://pay.payphonetodoesposible.com/api/button/js?appId=f5lRdOb5lU6WATgxImyVdQ',
           defer: true,
           body: true,
-          // Changed after script load
           callback: () => {
-            if (this.infoTypePayment !== 'transfer') {
+            if (this.infoTypePayment && this.infoTypePayment !== 'transfer') {
               this.payment()
-            } else {
-              console.log('cargar transferencia')
             }
           },
         },
@@ -305,238 +300,229 @@ export default {
     }
   },
   computed: {
-    informationPayment() {
-      return this.$store.getters.getInfoUserPayment
+    products() {
+      return this.$store.getters.getProductCart || []
+    },
+    info() {
+      return this.$store.getters.getInfoUserPayment || {}
+    },
+    hasInfo() {
+      return !!(this.info && this.info.cedula && this.infoEnvio.tipoEnvio)
     },
     infoTypePayment() {
       return this.$store.getters.getInfoTypePayment
     },
+    isTransfer() {
+      return !this.infoTypePayment || this.infoTypePayment === 'transfer'
+    },
     infoEnvio() {
-      return this.$store.getters.getInfoEnvio
+      return this.$store.getters.getInfoEnvio || {}
+    },
+    shippingOption() {
+      return SHIPPING[this.infoEnvio.tipoEnvio] || SHIPPING.physical
+    },
+    shippingCost() {
+      return Number(this.infoEnvio.costoEnvio) || 0
+    },
+    role() {
+      const user = this.$auth.user
+      return user && user.role ? user.role : null
+    },
+    itemsCount() {
+      return this.products.reduce((sum, item) => sum + item.quantity, 0)
+    },
+    subTotal() {
+      return this.$store.getters.getSubTotal
+    },
+    iva() {
+      return this.$store.getters.getTotalIva
+    },
+    // Total de productos (IVA incluido) + envío: lo que el cliente transfiere
+    grandTotal() {
+      return (
+        Math.round(
+          (parseFloat(this.$store.getters.getTotal || 0) + this.shippingCost) *
+            100
+        ) / 100
+      )
     },
   },
   created() {
-    this.calculatePrice()
+    this.$store.dispatch('total')
   },
-
   methods: {
+    optimizeImage,
+    money(value) {
+      const num = Number(value)
+      if (Number.isNaN(num)) return value
+      return num.toLocaleString('en-US', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      })
+    },
+    imageOf(product) {
+      const img = product.image
+      return Array.isArray(img) ? img[0] : img
+    },
+    // Misma regla de precios que usa el total del carrito (store)
+    unitPrice(product) {
+      if (this.role === 'networking') return Number(product.pricePartnetValue)
+      if (this.role === 'vip') return Number(product.priceVipValue)
+      return Number(product.pricePvp)
+    },
+    lineTotal(item) {
+      return this.unitPrice(item.productsCart) * item.quantity
+    },
+    async copy(text, label) {
+      try {
+        await navigator.clipboard.writeText(text)
+        this.$swal({
+          toast: true,
+          position: 'top-end',
+          icon: 'success',
+          title: `${label} copiado`,
+          showConfirmButton: false,
+          timer: 1600,
+        })
+      } catch (e) {
+        // El navegador no permite copiar: el dato sigue visible en pantalla
+      }
+    },
     getFecha() {
-      const aux = Date.now()
-      const date = new Date(aux)
+      const date = new Date()
       const dd_mm_yyyy = date.toLocaleDateString()
-      const yyyy_mm_dd = dd_mm_yyyy.replace(/(\d+)\/(\d+)\/(\d+)/g, '$3-$2-$1')
-      return yyyy_mm_dd
+      return dd_mm_yyyy.replace(/(\d+)\/(\d+)\/(\d+)/g, '$3-$2-$1')
     },
-    getProducts() {
-      let aux = ''
-      let qntt = ''
-      for (let i = 0; i < this.$store.getters.getProductCart.length; i++) {
-        aux = this.$store.getters.getProductCart[i].productsCart._id
-        qntt = this.$store.getters.getProductCart[i].quantity
-
-        const productsCart = {
-          _id: aux,
-          quantity: qntt,
-        }
-        this.products.push(productsCart)
-      }
-
-      return this.products
+    orderProducts() {
+      return this.products.map((item) => ({
+        _id: item.productsCart._id,
+        quantity: item.quantity,
+      }))
     },
-
-    getQuantity() {
-      let quantity = 0
-      for (let i = 0; i < this.$store.getters.getProductCart.length; i++) {
-        quantity += this.$store.getters.getProductCart[i].quantity
-      }
-
-      return quantity
-    },
-
-    async createOrder() {
-      if (!this.$auth.loggedIn) {
-        this.$swal({
-          title:
-            'Por favor inicie sesión para continuar con el registro de su orden',
-          icon: 'warning',
-          showCancelButton: true,
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33',
-          confirmButtonText: 'Iniciar sesión',
-          cancelButtonText: 'Cancelar',
-        }).then(async (result) => {
-          if (result.isConfirmed) {
-            await this.$router.push('/auth/login/')
-          }
-        })
-      } else
-        try {
-          this.loadingSendOrder = true
-          this.getProducts()
-          const variables = {
-            products: this.products,
-          }
-          const checkProducts = await this.$axios.$post(
-            `/order/checkStock/`,
-            variables
-          )
-          if (checkProducts.productsNoStock.length > 0) {
-            this.$swal({
-              icon: 'warning',
-              title: 'Productos sin stock',
-              text: `Los siguientes productos se encuentran sin stock: ${checkProducts.productsNoStock[0].name},por favor eliminelos del carrito o reduzca la cantidad para poder continuar con la compra`,
-            })
-            this.products = []
-            this.loadingSendOrder = false
-          } else {
-            const paymentType = {
-              type: this.infoTypePayment,
-              titular: this.$auth.user.email,
-              monto: this.$store.getters.getTotal,
-              photo: '',
-            }
-            const shipment = {
-              type: this.infoEnvio.tipoEnvio,
-              amount: this.infoEnvio.costoEnvio,
-            }
-            const variables = {
-              user: this.$auth.user.id,
-              products: this.products,
-              cantProducts: this.getQuantity(),
-              date: this.getFecha(),
-              paymentType,
-              observation: '100% Con Garantia',
-              state: 'review',
-              subtotal: this.$store.getters.getSubTotal,
-              totalOrder: this.$store.getters.getTotal,
-              iva: 12,
-              shipment,
-              direction: {
-                provincie: this.informationPayment.province,
-                city: this.informationPayment.city,
-                main_street: this.informationPayment.main_street,
-                secondary_street: this.informationPayment.secondary_street,
-                sector_or_barrio: this.informationPayment.sector_or_barrio,
-                house_number_or_reference:
-                  this.informationPayment.house_number_or_reference,
-              },
-              discount: 15,
-            }
-
-            // console.log('variables', variables)
-            const created = await this.$axios.$post(`/order/create/`, variables)
-            this.loadingSendOrder = false
-            this.$swal({
-              icon: 'success',
-              title: 'Orden Generada Correctamente',
-              text: 'La orden se agrego correctamente',
-            })
-            this.$store.dispatch('deleteCart')
-            const urlRole = this.getURL()
-
-            this.$router.push(this.orderRoute(urlRole, created))
-            this.products = []
-          }
-        } catch (error) {
-          this.loadingSendOrder = false
-          console.log('eeror', error)
-          this.products = []
-          this.$swal({
-            icon: 'error',
-            title: 'ERROR',
-            text: 'La orden no se agrego correctamente',
-          })
-        }
-    },
-
-    async createOrderPayPhone() {
-      this.getProducts()
-      const variablesProductsCheck = {
-        products: this.products,
-      }
-      const checkProducts = await this.$axios.$post(
-        `/order/checkStock/`,
-        variablesProductsCheck
-      )
-      if (checkProducts.productsStock <= 0) {
-        this.$swal({
-          icon: 'warning',
-          title: 'Productos sin stock',
-          text: `Los siguientes productos se encuentran sin stock: ${checkProducts.productsNoStock[0].name},por favor eliminelos del carrito o reduzca la cantidad para poder continuar con la compra`,
-        })
-      }
-      const paymentType = {
-        type: this.infoTypePayment,
-        titular: this.$auth.user.email,
-        monto: this.$store.getters.getTotal,
-        photo: '',
-      }
-      const shipment = {
-        type: this.infoEnvio.tipoEnvio,
-        amount: this.infoEnvio.costoEnvio,
-      }
-      const variables = {
+    orderPayload(state) {
+      return {
         user: this.$auth.user.id,
-        // user: '61892b211b3f559e54849765',
-        products: this.products,
-        cantProducts: this.getQuantity(),
+        products: this.orderProducts(),
+        cantProducts: this.itemsCount,
         date: this.getFecha(),
-        paymentType,
+        paymentType: {
+          type: this.infoTypePayment || 'transfer',
+          titular: this.$auth.user.email,
+          // monto a pagar: productos + envío
+          monto: this.grandTotal,
+          photo: '',
+        },
         observation: '100% Con Garantia',
-        state: 'paid',
+        state,
         subtotal: this.$store.getters.getSubTotal,
         totalOrder: this.$store.getters.getTotal,
         iva: 12,
-        shipment,
+        shipment: {
+          type: this.infoEnvio.tipoEnvio,
+          amount: this.shippingCost,
+        },
         direction: {
-          provincie: this.informationPayment.province,
-          city: this.informationPayment.city,
-          main_street: this.informationPayment.main_street,
-          secondary_street: this.informationPayment.secondary_street,
-          sector_or_barrio: this.informationPayment.sector_or_barrio,
-          house_number_or_reference:
-            this.informationPayment.house_number_or_reference,
+          provincie: this.info.province,
+          city: this.info.city,
+          main_street: this.info.main_street,
+          secondary_street: this.info.secondary_street,
+          sector_or_barrio: this.info.sector_or_barrio,
+          house_number_or_reference: this.info.house_number_or_reference,
         },
       }
-
-      try {
-        const created = await this.$axios.$post(`/order/create/`, variables)
-        this.$swal({
-          icon: 'success',
-          title: 'Orden Generada Correctamente',
-          text: 'La orden se agrego correctamente',
-        })
-        this.$store.dispatch('deleteCart')
-        const urlRole = this.getURL()
-        this.$router.push(this.orderRoute(urlRole, created))
-        this.products = []
-      } catch (error) {
-        this.$swal({
-          title: 'Error al crear la orden',
-          text: 'Por favor verifique los datos o contactese con el administrador',
+    },
+    async checkStock() {
+      const res = await this.$axios.$post(`/order/checkStock/`, {
+        products: this.orderProducts(),
+      })
+      const missing = (res && res.productsNoStock) || []
+      if (missing.length) {
+        const result = await this.$swal({
           icon: 'warning',
+          title: 'Sin stock suficiente',
+          text: `${missing.map((p) => p.name).join(', ')}. Quita el producto o reduce la cantidad para continuar.`,
           showCancelButton: true,
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33',
+          confirmButtonColor: '#2b4ba3',
+          confirmButtonText: 'Ir al carrito',
+          cancelButtonText: 'Cerrar',
+        })
+        if (result.isConfirmed) this.$router.push('/cart')
+        return false
+      }
+      return true
+    },
+    async finishOrder(created) {
+      await this.$swal({
+        icon: 'success',
+        title: '¡Pedido realizado!',
+        text: this.isTransfer
+          ? 'Sube el comprobante de la transferencia en el detalle de tu orden.'
+          : 'Tu pago fue recibido.',
+        confirmButtonColor: '#2b4ba3',
+      })
+      this.$store.dispatch('deleteCart')
+      this.$router.push(this.orderRoute(this.getURL(), created))
+    },
+    async createOrder() {
+      if (this.loadingSendOrder) return
+      if (!this.$auth.loggedIn) {
+        const result = await this.$swal({
+          title: 'Inicia sesión para continuar',
+          text: 'Necesitas una cuenta para registrar tu pedido.',
+          icon: 'info',
+          showCancelButton: true,
+          confirmButtonColor: '#2b4ba3',
           confirmButtonText: 'Iniciar sesión',
           cancelButtonText: 'Cancelar',
         })
+        if (result.isConfirmed) await this.$router.push('/auth/login/')
+        return
+      }
+      this.loadingSendOrder = true
+      try {
+        if (!(await this.checkStock())) return
+        const created = await this.$axios.$post(
+          `/order/create/`,
+          this.orderPayload('review')
+        )
+        if (!created || created.status !== 'OK') throw new Error('order')
+        await this.finishOrder(created)
+      } catch (error) {
+        this.$swal({
+          icon: 'error',
+          title: 'No pudimos registrar tu pedido',
+          text: 'Por favor inténtalo de nuevo o contáctanos.',
+          confirmButtonColor: '#2b4ba3',
+        })
+      } finally {
+        this.loadingSendOrder = false
       }
     },
-
+    async createOrderPayPhone() {
+      try {
+        await this.checkStock()
+        const created = await this.$axios.$post(
+          `/order/create/`,
+          this.orderPayload('paid')
+        )
+        await this.finishOrder(created)
+      } catch (error) {
+        this.$swal({
+          icon: 'warning',
+          title: 'Error al crear la orden',
+          text: 'Por favor verifique los datos o contáctese con el administrador',
+        })
+      }
+    },
     payment() {
       window.payphone
         .Button({
           // token obtenido desde la consola de developer
           token:
             'yB7tv7GUifA7CBq_Ds1PNrB8umwca3Z5TYzY81IZ1jAcsh1xP2gRK-vmaHoyj8x3Pu-r60lEXUoFYyLSMCkkV0iN-nsjPSqBbYxM2G02_mOn3gXrir6WVOyefhKSDD0gEfIDOOL6GDU6DwLqGe-0vakzZP1HGzoS5IxsaZbLR5KA3YY-I4jAwWcqDWXp_CwIu4WCPul089wIdqFegy0kbNxOuHm1fIXfbupaHMFXme9NA88yp1xIs5GevBj-WS0gTrJfc7cY62wmxuSTiqS-ihVAhNxOiu4w9duq_SQ3hA5w4AOW2CUvrKxC4HgwEA6bRSzgAozM9OI5vBFHXSmnzjE7PQA',
-
-          // PARÁMETROS DE CONFIGURACIÓN
           btnHorizontal: true,
           btnCard: false,
-
           createOrder: (actions) => {
-            // Se ingresan los datos de la transaccion ej. monto, impuestos, etc
             return actions.prepare({
               amount: parseInt(this.$store.getters.getTotal * 100),
               amountWithTax:
@@ -547,23 +533,13 @@ export default {
             })
           },
           onComplete: async (model, actions) => {
-            // Se confirma el pago realizado
-            // window.location.href = `http://localhost:3000/api/v1/payphone/payPayphone?id=${model.id}&clientTransactionId=${model.clientTxId}`
             try {
               const data = await actions.confirm({
                 id: model.id,
                 clientTxId: model.clientTxId,
               })
-
-              // EN ESTA SECCIÓN SE RECIBE LA RESPUESTA Y SE MUESTRA AL USUARIO
               if (data.transactionStatus === 'Approved') {
                 this.createOrderPayPhone()
-                /*  alert(
-                  'Pago ' +
-                    data.transactionId +
-                    ' recibido, estado ' +
-                    data.transactionStatus
-                ) */
               }
             } catch (error) {
               console.log(error)
@@ -581,51 +557,571 @@ export default {
         : `/${urlRole}/orders/`
     },
     getURL() {
-      if (this.$auth.user.role === 'networking') return 'networking'
-      if (this.$auth.user.role === 'cliente') return 'client'
-      if (this.$auth.user.role === 'vip') return 'vip'
-      if (this.$auth.user.role === 'distribuidor') return 'distribuidor'
-      if (this.$auth.user.role === 'administrador') return 'admin'
-      if (this.$auth.user.role === 'admin') return 'admin'
+      const role = this.$auth.user.role
+      if (role === 'networking') return 'networking'
+      if (role === 'vip') return 'vip'
+      if (role === 'distribuidor') return 'distribuidor'
+      if (role === 'administrador' || role === 'admin') return 'admin'
       return 'client'
-    },
-    calculatePrice() {
-      this.$store.dispatch('total')
-    },
-
-    getTypeDelivery(typeDelivery) {
-      let typeSelected = ''
-      switch (typeDelivery) {
-        case 'physical':
-          typeSelected = 'Retiro desde el Local'
-          break
-        case 'site':
-          typeSelected = 'Delivery Ciudad de  Loja'
-          break
-        case 'province':
-          typeSelected = 'Delivery Nivel Nacional'
-          break
-        default:
-          break
-      }
-      return typeSelected
-    },
-
-    getTypePayment(typePayment) {
-      let typeSelected = ''
-      switch (typePayment) {
-        case 'transfer':
-          typeSelected = 'Transferencia'
-          break
-        case 'payphone':
-          typeSelected = 'Payphone'
-          break
-
-        default:
-          break
-      }
-      return typeSelected
     },
   },
 }
 </script>
+
+<style lang="scss" scoped>
+$ink: #1c2340;
+$muted: #6b7490;
+$primary: #2b4ba3;
+$accent: #4f7cff;
+$line: #eef0f5;
+
+.co {
+  background: linear-gradient(180deg, #f3f6fd 0, #ffffff 520px);
+  min-height: 100%;
+}
+
+/* Migas de pan */
+.co-crumbs {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  font-size: 0.82rem;
+  color: $muted;
+  margin-bottom: 18px;
+  a {
+    color: $muted;
+    text-decoration: none;
+    &:hover {
+      color: $primary;
+    }
+  }
+}
+.co-crumbs__current {
+  color: $ink;
+  font-weight: 600;
+}
+.co-back {
+  width: 34px;
+  height: 34px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: #fff;
+  border: 1px solid $line;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: box-shadow 0.2s ease;
+  &:hover {
+    box-shadow: 0 8px 18px -10px rgba(43, 75, 163, 0.6);
+  }
+}
+
+/* Encabezado */
+.co-head {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 22px;
+}
+.co-eyebrow {
+  display: inline-block;
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: $accent;
+  margin-bottom: 6px;
+}
+.co-title {
+  font-size: clamp(1.6rem, 3vw, 2.2rem);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.15;
+  color: $ink;
+}
+.co-steps {
+  list-style: none;
+  padding: 0 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: $muted;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    &:not(:last-child)::after {
+      content: '';
+      width: 22px;
+      height: 2px;
+      margin-left: 4px;
+      background: #d8dde9;
+      border-radius: 2px;
+    }
+    span {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.72rem;
+      background: #fff;
+      border: 1px solid #d8dde9;
+    }
+    &.is-done span {
+      background: #16a34a;
+      border-color: #16a34a;
+    }
+    &.is-active {
+      color: $ink;
+      span {
+        background: $primary;
+        border-color: $primary;
+        color: #fff;
+      }
+    }
+  }
+}
+
+/* Vacío */
+.co-empty {
+  text-align: center;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 24px;
+  padding: 56px 24px;
+  box-shadow: 0 24px 48px -32px rgba(28, 35, 64, 0.45);
+  h2 {
+    font-size: 1.4rem;
+    font-weight: 800;
+    color: $ink;
+    margin-top: 18px;
+  }
+  p {
+    color: $muted;
+    margin: 6px 0 24px;
+  }
+}
+.co-empty__icon {
+  width: 88px;
+  height: 88px;
+  margin: 0 auto;
+  border-radius: 50%;
+  background: #eef2fd;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Aviso de sesión */
+.co-login {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  border-radius: 18px;
+  background: #eef2fd;
+  border: 1px solid #dbe3fb;
+  color: $ink;
+  font-size: 0.9rem;
+}
+
+/* Tarjetas del formulario */
+.co-card {
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 24px;
+  padding: 22px 22px 10px;
+  margin-bottom: 16px;
+  box-shadow: 0 18px 36px -30px rgba(28, 35, 64, 0.45);
+}
+.co-card__title {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.08rem;
+  font-weight: 800;
+  color: $ink;
+  margin-bottom: 16px;
+}
+.co-card__num {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.8rem;
+  color: $primary;
+  background: #eef2fd;
+}
+
+/* Opciones (envío / pago) */
+.co-options {
+  display: grid;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+.co-option {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: 100%;
+  text-align: left;
+  padding: 14px 16px;
+  border: 1.5px solid #d8dde9;
+  border-radius: 16px;
+  background: #fff;
+  transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+  &:hover {
+    border-color: $accent;
+  }
+  &.is-selected {
+    border-color: $primary;
+    background: #f6f8fe;
+    box-shadow: 0 0 0 3px rgba(43, 75, 163, 0.12);
+  }
+}
+.co-option__icon {
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: #f3f5fa;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  .is-selected & {
+    background: #e4eafb;
+  }
+}
+.co-option__text {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  b {
+    color: $ink;
+    font-size: 0.95rem;
+  }
+  small {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+}
+.co-option__price {
+  flex: none;
+  font-weight: 800;
+  color: $primary;
+}
+
+/* Resumen */
+.co-summary {
+  position: sticky;
+  top: 88px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 24px;
+  padding: 24px;
+  box-shadow: 0 24px 48px -32px rgba(28, 35, 64, 0.45);
+}
+.co-summary__title {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-size: 1.15rem;
+  font-weight: 800;
+  color: $ink;
+  margin-bottom: 14px;
+  span {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: $muted;
+  }
+}
+.co-items {
+  list-style: none;
+  padding: 0 !important;
+  display: grid;
+  gap: 12px;
+  max-height: 260px;
+  overflow-y: auto;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+}
+.co-items__img {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f7f8fc;
+  border: 1px solid $line;
+}
+.co-items__qty {
+  position: absolute;
+  top: -7px;
+  right: -7px;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: $primary;
+  color: #fff;
+  font-size: 0.7rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.co-items__name {
+  flex: 1;
+  min-width: 0;
+  font-size: 0.88rem;
+  font-weight: 600;
+  color: $ink;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.co-items__price {
+  flex: none;
+  font-weight: 700;
+  font-size: 0.9rem;
+  color: $ink;
+}
+.co-edit {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-top: 12px;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: $primary;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.co-summary__rows {
+  margin-top: 14px;
+  padding-top: 10px;
+  border-top: 1px solid $line;
+}
+.co-summary__row {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 0;
+  font-size: 0.93rem;
+  color: #3f4763;
+}
+.co-summary__total {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  margin-top: 8px;
+  padding-top: 14px;
+  border-top: 1px dashed #d8dde9;
+  font-weight: 800;
+  color: $ink;
+  span:last-child {
+    font-size: 1.9rem;
+    letter-spacing: -0.02em;
+    color: $primary;
+  }
+}
+.co-terms {
+  margin-top: 16px;
+  ::v-deep label {
+    font-size: 0.84rem;
+    color: #3f4763 !important;
+    line-height: 1.45;
+  }
+  a {
+    color: $primary;
+    font-weight: 600;
+  }
+}
+.co-cta {
+  box-shadow: 0 16px 32px -18px rgba(43, 75, 163, 0.9) !important;
+}
+.co-secure {
+  margin: 12px 0 0;
+  text-align: center;
+  font-size: 0.78rem;
+  color: $muted;
+}
+
+/* Barra fija en celular */
+.co-mobilebar {
+  position: sticky;
+  bottom: 0;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  background: rgba(255, 255, 255, 0.96);
+  backdrop-filter: blur(8px);
+  border-top: 1px solid $line;
+  box-shadow: 0 -12px 24px -18px rgba(28, 35, 64, 0.45);
+  > div {
+    display: flex;
+    flex-direction: column;
+  }
+}
+.co-mobilebar__label {
+  font-size: 0.75rem;
+  color: $muted;
+}
+.co-mobilebar__value {
+  font-size: 1.35rem;
+  font-weight: 800;
+  color: $primary;
+  line-height: 1.1;
+}
+
+
+/* Confirmación */
+.co-card__title .cf-edit {
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-weight: 700;
+  color: $primary;
+  text-decoration: none;
+  &:hover {
+    text-decoration: underline;
+  }
+}
+.cf-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 20px;
+  margin: 4px 0 14px;
+  dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $muted;
+  }
+  dd {
+    margin: 2px 0 0;
+    font-weight: 600;
+    color: $ink;
+    word-break: break-word;
+  }
+}
+.cf-grid__wide {
+  grid-column: 1 / -1;
+}
+.cf-static {
+  margin-bottom: 16px;
+  cursor: default;
+  &:hover {
+    border-color: $primary;
+  }
+}
+.cf-products {
+  list-style: none;
+  padding: 0 !important;
+  margin-bottom: 12px;
+  li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    &:not(:last-child) {
+      border-bottom: 1px solid $line;
+    }
+  }
+}
+.cf-products__info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  b {
+    font-size: 0.92rem;
+    color: $ink;
+  }
+  small {
+    color: $muted;
+    font-size: 0.8rem;
+  }
+}
+.cf-note {
+  color: #3f4763;
+  font-size: 0.92rem;
+  line-height: 1.55;
+  b {
+    color: $primary;
+  }
+}
+.cf-bank {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 20px;
+  padding: 16px 18px;
+  margin-bottom: 14px;
+  border-radius: 16px;
+  background: #f6f8fe;
+  border: 1px solid #dbe3fb;
+  dt {
+    font-size: 0.72rem;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: $muted;
+  }
+  dd {
+    margin: 2px 0 0;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-weight: 700;
+    color: $ink;
+    word-break: break-word;
+  }
+}
+.cf-copy {
+  width: 26px;
+  height: 26px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 1px solid #dbe3fb;
+  &:hover {
+    background: #e4eafb;
+  }
+}
+
+@media (max-width: 600px) {
+  .co-card {
+    padding: 18px 14px 6px;
+  }
+  .co-steps li:not(:last-child)::after {
+    width: 12px;
+  }
+  .cf-grid,
+  .cf-bank {
+    grid-template-columns: 1fr;
+  }
+}
+</style>
