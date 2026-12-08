@@ -42,12 +42,67 @@
                 class="mb-6 body-2"
                 icon="mdi-email-outline"
               >
-                Se creará la cuenta del aliado y le llegará su contraseña por
-                correo. Después, el aliado completa su perfil (fotos, redes
-                sociales y dirección) desde su cuenta.
+                Se creará la cuenta del aliado en la categoría elegida y le llegará su
+                contraseña por correo. Después, el aliado completa su perfil
+                (fotos, redes sociales y dirección) desde su cuenta.
               </v-alert>
               <v-form ref="form" v-model="valid" lazy-validation>
                 <v-row>
+                  <v-col cols="12" class="py-1">
+                    <v-select
+                      v-model="formAlly.category"
+                      :items="categories"
+                      item-text="name"
+                      item-value="_id"
+                      :rules="[(v) => !!v || 'Seleccione la categoría del aliado']"
+                      :loading="loadingCategories"
+                      :no-data-text="
+                        loadingCategories
+                          ? 'Cargando categorías...'
+                          : 'No hay categorías de aliados. Créelas primero.'
+                      "
+                      :menu-props="{ offsetY: true, maxHeight: 320 }"
+                      prepend-inner-icon="mdi-shape-outline"
+                      outlined
+                      dense
+                      required
+                      label="Categoría del aliado"
+                    >
+                      <template #item="{ item }">
+                        <v-list-item-avatar size="32" class="my-1">
+                          <v-img v-if="item.image" :src="item.image" />
+                          <v-icon v-else>mdi-tag-outline</v-icon>
+                        </v-list-item-avatar>
+                        <v-list-item-content>
+                          <v-list-item-title class="font-weight-bold">{{
+                            item.name
+                          }}</v-list-item-title>
+                          <v-list-item-subtitle v-if="item.description">{{
+                            item.description
+                          }}</v-list-item-subtitle>
+                        </v-list-item-content>
+                      </template>
+                      <template #selection="{ item }">
+                        <v-avatar v-if="item.image" size="22" class="mr-2">
+                          <v-img :src="item.image" />
+                        </v-avatar>
+                        <span class="font-weight-bold">{{ item.name }}</span>
+                      </template>
+                    </v-select>
+                  </v-col>
+                  <v-col cols="12" class="py-1">
+                    <v-text-field
+                      v-model="formAlly.businessName"
+                      outlined
+                      dense
+                      maxlength="100"
+                      prepend-inner-icon="mdi-storefront-outline"
+                      label="Nombre del negocio (opcional)"
+                      hint="Si lo deja vacío se usará el nombre y apellido"
+                      persistent-hint
+                      class="mb-2"
+                    ></v-text-field>
+                  </v-col>
                   <v-col cols="12" sm="6" class="py-1">
                     <v-text-field
                       v-model="formAlly.name"
@@ -160,7 +215,10 @@
         md="3"
       >
         <allies-card
-          :category="item"
+          :category="{
+            ...item,
+            description: categoryName(item.category) || item.direction,
+          }"
           :router="'/admin/affiliate/' + item._id"
         ></allies-card>
       </v-col>
@@ -175,21 +233,22 @@ export default {
   layout: 'dashboard',
   middleware: ['auth', 'admin'],
   async asyncData({ $axios }) {
-    try {
-      const affiliates = await $axios.$get(`/allies/getAllAdmin`)
-      return {
-        affiliates: affiliates.data,
-      }
-    } catch (error) {
-      return {
-        affiliates: [],
-      }
+    const [affiliates, categories] = await Promise.all([
+      $axios.$get('/allies/getAllAdmin').catch(() => null),
+      $axios.$get('/categoryAllies/getAll').catch(() => null),
+    ])
+    return {
+      affiliates: (affiliates && affiliates.data) || [],
+      categories: (categories && categories.data) || [],
     }
   },
   data: () => ({
     dialog: false,
     valid: true,
     loading: false,
+    loadingCategories: false,
+    affiliates: [],
+    categories: [],
     // Reglas
     nameRules: [
       (v) => !!v || 'Los nombres son requeridos',
@@ -215,6 +274,8 @@ export default {
     ],
     // Formulario del aliado
     formAlly: {
+      category: '',
+      businessName: '',
       name: '',
       lastName: '',
       email: '',
@@ -224,7 +285,29 @@ export default {
       city: '',
     },
   }),
+  watch: {
+    dialog(open) {
+      if (open && !this.categories.length) this.getCategories()
+    },
+  },
   methods: {
+    categoryName(category) {
+      const id =
+        category && typeof category === 'object' ? category._id : category
+      const c = this.categories.find((c) => c._id === id)
+      return c ? c.name : ''
+    },
+    async getCategories() {
+      this.loadingCategories = true
+      try {
+        const res = await this.$axios.$get('/categoryAllies/getAll')
+        this.categories = (res && res.data) || []
+      } catch (error) {
+        this.categories = []
+      } finally {
+        this.loadingCategories = false
+      }
+    },
     to() {
       this.$router.back()
     },
@@ -241,11 +324,13 @@ export default {
           province: this.formAlly.province.trim(),
           city: this.formAlly.city.trim(),
           role: 'aliado',
+          category: this.formAlly.category,
+          businessName: this.formAlly.businessName.trim(),
         })
         this.loading = false
         this.close()
         this.$swal({
-          icon: 'success',
+          icon: res && res.emailSent === false ? 'warning' : 'success',
           title: 'Aliado creado',
           text:
             (res && res.message) ||
@@ -269,6 +354,8 @@ export default {
     close() {
       this.dialog = false
       this.formAlly = {
+        category: '',
+        businessName: '',
         name: '',
         lastName: '',
         email: '',
