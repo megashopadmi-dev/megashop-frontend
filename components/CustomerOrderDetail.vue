@@ -8,7 +8,12 @@
         </button>
         <NuxtLink :to="listPath">Mis pedidos</NuxtLink>
         <v-icon x-small>mdi-chevron-right</v-icon>
-        <span class="cod-crumbs__current">{{ hasOrder ? order.idOrder : 'Detalle' }}</span>
+        <template v-if="isPayment && hasOrder">
+          <NuxtLink :to="detailPath">{{ order.idOrder }}</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <span class="cod-crumbs__current">Pagar</span>
+        </template>
+        <span v-else class="cod-crumbs__current">{{ hasOrder ? order.idOrder : 'Detalle' }}</span>
       </nav>
 
       <!-- No encontrado -->
@@ -21,71 +26,45 @@
         </v-btn>
       </div>
 
-      <template v-else>
-        <!-- Encabezado -->
+      <!-- Paso de pago: transferencia y comprobante -->
+      <template v-else-if="isPayment">
         <header class="cod-head">
           <div>
-            <span class="cod-eyebrow">Mi pedido</span>
-            <h1 class="cod-title">{{ order.idOrder }}</h1>
+            <span class="cod-eyebrow">Pagar pedido {{ order.idOrder }}</span>
+            <h1 class="cod-title">{{ money(grandTotal) }}</h1>
             <p class="cod-sub">
-              <v-icon x-small>mdi-calendar-outline</v-icon>
-              {{ formatDate(order.date) }}
+              <v-icon x-small>mdi-bank-transfer</v-icon>
+              Transferencia bancaria
               <span class="cod-sep">·</span>
               {{ itemsCount }} {{ itemsCount === 1 ? 'artículo' : 'artículos' }}
             </p>
           </div>
           <div class="cod-head__actions">
-            <span class="cod-state" :class="`is-${order.state}`">
-              <span class="cod-dot" />{{ stateText }}
-            </span>
-            <v-btn
-              rounded
-              outlined
-              color="primary"
-              class="text-none font-weight-bold"
-              nuxt
-              to="/"
-            >
-              <v-icon left small>mdi-storefront-outline</v-icon>
-              Seguir comprando
+            <v-btn rounded outlined color="primary" class="text-none font-weight-bold" nuxt :to="detailPath">
+              <v-icon left small>mdi-receipt-text-outline</v-icon>
+              Ver pedido
             </v-btn>
           </div>
         </header>
 
-        <!-- Progreso -->
-        <section v-if="!isClosed" class="cod-card cod-progress">
-          <ol>
-            <li v-for="(step, i) in steps" :key="step.label" :class="{ 'is-done': step.done, 'is-current': i === currentStep }">
-              <span class="cod-progress__dot">
-                <v-icon v-if="step.done" x-small color="white">mdi-check</v-icon>
-                <template v-else>{{ i + 1 }}</template>
-              </span>
-              <div>
-                <b>{{ step.label }}</b>
-                <small>{{ step.detail }}</small>
-              </div>
-            </li>
-          </ol>
-        </section>
-        <div v-else class="cod-closed" :class="`is-${order.state}`">
-          <v-icon small>mdi-close-circle-outline</v-icon>
-          <span>
-            Este pedido fue {{ order.state === 'canceled' ? 'cancelado' : 'rechazado' }}.
-            Si tienes dudas, escríbenos a
-            <a href="mailto:soporte@megashop.com">soporte@megashop.com</a>.
-          </span>
-        </div>
-
         <v-row>
           <v-col cols="12" md="8">
-            <!-- Pago / comprobante -->
-            <section v-if="isTransfer && !isClosed" class="cod-card" :class="{ 'cod-card--focus': needsReceipt }">
+            <div v-if="!isTransfer || !canUpload" class="cod-card cod-empty">
+              <v-icon size="44" color="primary">{{ isPaid ? 'mdi-check-decagram-outline' : 'mdi-information-outline' }}</v-icon>
+              <h2>{{ isPaid ? 'Este pedido ya está pagado' : 'Este pedido no admite pagos' }}</h2>
+              <p>Puedes revisar su estado en el detalle del pedido.</p>
+              <v-btn rounded depressed color="primary" class="text-none font-weight-bold" nuxt :to="detailPath">
+                Ver pedido
+              </v-btn>
+            </div>
+            <!-- Transferencia y comprobante -->
+            <section v-else class="cod-card cod-card--focus">
               <h2 class="cod-card__title">
                 <v-icon small color="primary">mdi-bank-transfer</v-icon>
-                {{ needsReceipt ? 'Sube tu comprobante de pago' : 'Comprobante de pago' }}
+                {{ !receipt || replacing ? 'Transfiere y sube tu comprobante' : 'Comprobante de pago' }}
               </h2>
 
-              <template v-if="needsReceipt">
+              <template v-if="!receipt || replacing">
                 <p class="cod-note">
                   Transfiere <b>{{ money(grandTotal) }}</b> a la siguiente cuenta y
                   sube una foto o captura del comprobante. Procesaremos tu pedido
@@ -173,6 +152,140 @@
                   <v-btn v-if="replacing" rounded text class="text-none" :disabled="uploading" @click="cancelReplace">
                     Cancelar
                   </v-btn>
+                </div>
+              </div>
+            </section>
+          </v-col>
+
+          <v-col cols="12" md="4">
+            <section class="cod-card">
+              <h2 class="cod-card__title">
+                <v-icon small color="primary">mdi-cart-outline</v-icon>
+                Resumen
+              </h2>
+              <ul class="cod-products">
+                <li v-for="p in products" :key="p._id">
+                  <span class="cod-products__qty">{{ p.cant }}×</span>
+                  <div class="cod-products__info">
+                    <span class="cod-products__name">{{ p.name }}</span>
+                  </div>
+                  <b>{{ money(p.total) }}</b>
+                </li>
+              </ul>
+              <div class="cod-totals">
+                <div><span>Subtotal (sin IVA)</span><span>{{ money(order.subtotal) }}</span></div>
+                <div><span>IVA (12%)</span><span>{{ money(order.iva) }}</span></div>
+                <div><span>Envío</span><span>{{ shippingCost ? money(shippingCost) : 'Gratis' }}</span></div>
+                <div class="cod-totals__grand">
+                  <span>Total</span>
+                  <span>{{ money(grandTotal) }}</span>
+                </div>
+              </div>
+            </section>
+            <p class="cod-help">
+              <v-icon x-small color="#6b7490">mdi-shield-check-outline</v-icon>
+              Procesamos tu pedido en cuanto verificamos el pago. ¿Dudas? Escríbenos a
+              <a href="mailto:soporte@megashop.com">soporte@megashop.com</a>
+            </p>
+          </v-col>
+        </v-row>
+      </template>
+
+      <template v-else>
+        <!-- Encabezado -->
+        <header class="cod-head">
+          <div>
+            <span class="cod-eyebrow">Mi pedido</span>
+            <h1 class="cod-title">{{ order.idOrder }}</h1>
+            <p class="cod-sub">
+              <v-icon x-small>mdi-calendar-outline</v-icon>
+              {{ formatDate(order.date) }}
+              <span class="cod-sep">·</span>
+              {{ itemsCount }} {{ itemsCount === 1 ? 'artículo' : 'artículos' }}
+            </p>
+          </div>
+          <div class="cod-head__actions">
+            <span class="cod-state" :class="`is-${order.state}`">
+              <span class="cod-dot" />{{ stateText }}
+            </span>
+            <v-btn
+              rounded
+              outlined
+              color="primary"
+              class="text-none font-weight-bold"
+              nuxt
+              to="/"
+            >
+              <v-icon left small>mdi-storefront-outline</v-icon>
+              Seguir comprando
+            </v-btn>
+          </div>
+        </header>
+
+        <!-- Progreso -->
+        <section v-if="!isClosed" class="cod-card cod-progress">
+          <ol>
+            <li v-for="(step, i) in steps" :key="step.label" :class="{ 'is-done': step.done, 'is-current': i === currentStep }">
+              <span class="cod-progress__dot">
+                <v-icon v-if="step.done" x-small color="white">mdi-check</v-icon>
+                <template v-else>{{ i + 1 }}</template>
+              </span>
+              <div>
+                <b>{{ step.label }}</b>
+                <small>{{ step.detail }}</small>
+              </div>
+            </li>
+          </ol>
+        </section>
+        <div v-else class="cod-closed" :class="`is-${order.state}`">
+          <v-icon small>mdi-close-circle-outline</v-icon>
+          <span>
+            Este pedido fue {{ order.state === 'canceled' ? 'cancelado' : 'rechazado' }}.
+            Si tienes dudas, escríbenos a
+            <a href="mailto:soporte@megashop.com">soporte@megashop.com</a>.
+          </span>
+        </div>
+
+        <v-row>
+          <v-col cols="12" md="8">
+            <!-- Pago -->
+            <section v-if="isTransfer && !isClosed" class="cod-card" :class="{ 'cod-card--focus': needsReceipt }">
+              <h2 class="cod-card__title">
+                <v-icon small color="primary">mdi-bank-transfer</v-icon>
+                {{ needsReceipt ? 'Completa tu compra' : 'Comprobante de pago' }}
+              </h2>
+
+              <div v-if="needsReceipt" class="cod-pay">
+                <div class="cod-pay__info">
+                  <span>Total a pagar</span>
+                  <b>{{ money(grandTotal) }}</b>
+                  <small>Paga por transferencia y sube el comprobante para que procesemos tu pedido.</small>
+                </div>
+                <v-btn rounded depressed large color="primary" class="cod-cta text-none font-weight-bold" nuxt :to="paymentPath">
+                  <v-icon left>mdi-cart-check</v-icon>
+                  Comprar
+                </v-btn>
+              </div>
+
+              <div v-else-if="receipt" class="cod-receipt">
+                <button type="button" class="cod-receipt__img" aria-label="Ver comprobante" @click="receiptDialog = true">
+                  <v-img :src="optimizeImage(receipt, 600)" contain max-height="240" />
+                </button>
+                <div class="cod-receipt__info">
+                  <span class="cod-receipt__ok">
+                    <v-icon small color="#15925f">mdi-check-circle</v-icon>
+                    Comprobante enviado
+                  </span>
+                  <small v-if="!isPaid">Lo estamos revisando. Te avisaremos cuando confirmemos el pago.</small>
+                  <small v-else>Pago verificado.</small>
+                  <div class="cod-receipt__actions">
+                    <v-btn small rounded outlined color="primary" class="text-none" @click="receiptDialog = true">
+                      <v-icon left small>mdi-magnify-plus-outline</v-icon> Ver
+                    </v-btn>
+                    <v-btn v-if="canUpload" small rounded text color="primary" class="text-none" nuxt :to="paymentPath">
+                      <v-icon left small>mdi-swap-horizontal</v-icon> Cambiar
+                    </v-btn>
+                  </div>
                 </div>
               </div>
             </section>
@@ -272,10 +385,16 @@
               color="primary"
               class="cod-cta text-none font-weight-bold mb-4"
               nuxt
-              to="/"
+              :to="canPay ? paymentPath : '/'"
             >
-              <v-icon left>mdi-cart-arrow-right</v-icon>
-              Seguir comprando
+              <template v-if="canPay">
+                <v-icon left>mdi-cart-check</v-icon>
+                Comprar
+              </template>
+              <template v-else>
+                <v-icon left>mdi-cart-arrow-right</v-icon>
+                Seguir comprando
+              </template>
             </v-btn>
             <p class="cod-help">
               <v-icon x-small color="#6b7490">mdi-help-circle-outline</v-icon>
@@ -339,6 +458,8 @@ export default {
   props: {
     initialOrder: { type: Object, default: () => ({}) },
     listPath: { type: String, required: true },
+    // 'detail': detalle del pedido · 'payment': paso para transferir y subir el comprobante
+    mode: { type: String, default: 'detail' },
   },
   data() {
     return {
@@ -354,6 +475,19 @@ export default {
     }
   },
   computed: {
+    isPayment() {
+      return this.mode === 'payment'
+    },
+    detailPath() {
+      return `${this.listPath}/order_detail/${this.order._id}`
+    },
+    paymentPath() {
+      return `${this.listPath}/pago/${this.order._id}`
+    },
+    // El pedido espera la transferencia: el botón principal lleva a pagar
+    canPay() {
+      return this.isTransfer && this.needsReceipt
+    },
     // Solo mostramos el pedido si pertenece a la cuenta con la que se inició sesión
     hasOrder() {
       if (!this.order || !this.order._id) return false
@@ -512,6 +646,7 @@ export default {
           text: 'Revisaremos tu pago y actualizaremos el estado del pedido.',
           confirmButtonColor: '#2b4ba3',
         })
+        if (this.isPayment) this.$router.push(this.detailPath)
       } catch (error) {
         this.$swal({
           icon: 'error',
@@ -1037,7 +1172,47 @@ $c-rejected: #c62828;
   color: $ink;
 }
 
+/* Completar compra (detalle) */
+.cod-pay {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 4px 0 10px;
+}
+.cod-pay__info {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  flex: 1 1 220px;
+  span {
+    font-size: 0.78rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: $muted;
+  }
+  b {
+    font-size: 1.7rem;
+    font-weight: 800;
+    color: $ink;
+    line-height: 1.2;
+  }
+  small {
+    color: $muted;
+    margin-top: 2px;
+  }
+}
+.cod-products__name {
+  color: $ink;
+  font-weight: 600;
+}
+
 @media (max-width: 700px) {
+  .cod-pay .v-btn {
+    width: 100%;
+  }
   .cod-card {
     padding: 16px 14px 10px;
   }
