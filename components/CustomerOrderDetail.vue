@@ -34,9 +34,22 @@
               {{ itemsCount }} {{ itemsCount === 1 ? 'artículo' : 'artículos' }}
             </p>
           </div>
-          <span class="cod-state" :class="`is-${order.state}`">
-            <span class="cod-dot" />{{ stateText }}
-          </span>
+          <div class="cod-head__actions">
+            <span class="cod-state" :class="`is-${order.state}`">
+              <span class="cod-dot" />{{ stateText }}
+            </span>
+            <v-btn
+              rounded
+              outlined
+              color="primary"
+              class="text-none font-weight-bold"
+              nuxt
+              to="/"
+            >
+              <v-icon left small>mdi-storefront-outline</v-icon>
+              Seguir comprando
+            </v-btn>
+          </div>
         </header>
 
         <!-- Progreso -->
@@ -251,6 +264,19 @@
               </dl>
             </section>
 
+            <v-btn
+              x-large
+              block
+              rounded
+              depressed
+              color="primary"
+              class="cod-cta text-none font-weight-bold mb-4"
+              nuxt
+              to="/"
+            >
+              <v-icon left>mdi-cart-arrow-right</v-icon>
+              Seguir comprando
+            </v-btn>
             <p class="cod-help">
               <v-icon x-small color="#6b7490">mdi-help-circle-outline</v-icon>
               ¿Necesitas ayuda con este pedido? Escríbenos a
@@ -585,6 +611,12 @@ $c-rejected: #c62828;
 }
 .cod-sep {
   margin: 0 4px;
+}
+.cod-head__actions {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
 }
 .cod-dot {
   width: 7px;
