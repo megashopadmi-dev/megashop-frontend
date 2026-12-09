@@ -151,7 +151,11 @@ export default {
       }
     },
     navigateToPage() {
-      this.$router.push('/auth/restore_password')
+      const email = (this.formLogin.email || '').trim()
+      this.$router.push({
+        path: '/auth/restore_password',
+        query: email ? { email } : {},
+      })
     },
   },
 }
