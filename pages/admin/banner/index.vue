@@ -180,7 +180,9 @@ export default {
   }),
   methods: {
     to() {
-      this.$router.push(-1)
+      // Vuelve a la página anterior; si se abrió directo, va al inicio
+      if (window.history.length > 1) this.$router.back()
+      else this.$router.push('/admin')
     },
     async newBanner() {
       try {

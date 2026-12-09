@@ -6,6 +6,7 @@
       dark
       class="text-capitalize ml-15"
       nuxt
+      aria-label="Volver"
       @click="to()"
     >
       <v-icon left> mdi-arrow-left </v-icon>
@@ -258,7 +259,9 @@ export default {
   },
   methods: {
     to() {
-      this.$router.push(-1)
+      // Vuelve a la página anterior; si se abrió directo, va al inicio
+      if (window.history.length > 1) this.$router.back()
+      else this.$router.push('/')
     },
     deleteClient() {
       this.$swal({
