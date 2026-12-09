@@ -251,6 +251,7 @@
 
 <script>
 import { optimizeImage } from '../../../utils/cloudinary'
+import { BANK_ROWS } from '../../../utils/bank'
 
 const SHIPPING = {
   physical: {
@@ -272,13 +273,7 @@ const SHIPPING = {
 
 export default {
   data: () => ({
-    bankRows: [
-      { label: 'Banco', value: 'Produbanco' },
-      { label: 'Tipo de cuenta', value: 'Ahorros' },
-      { label: 'Número de cuenta', value: '12125119191', copy: true },
-      { label: 'Titular', value: 'Gema Andrea Garcia Mera' },
-      { label: 'RUC', value: '1313587550001', copy: true },
-    ],
+    bankRows: BANK_ROWS,
     loadingSendOrder: false,
   }),
   head() {
