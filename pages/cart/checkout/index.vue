@@ -346,33 +346,7 @@
 
 <script>
 import { optimizeImage } from '../../../utils/cloudinary'
-
-const PROVINCES = [
-  'Azuay',
-  'Bolívar',
-  'Cañar',
-  'Carchi',
-  'Chimborazo',
-  'Cotopaxi',
-  'El Oro',
-  'Esmeraldas',
-  'Galápagos',
-  'Guayas',
-  'Imbabura',
-  'Loja',
-  'Los Ríos',
-  'Manabí',
-  'Morona Santiago',
-  'Napo',
-  'Orellana',
-  'Pastaza',
-  'Pichincha',
-  'Santa Elena',
-  'Santo Domingo de los Tsáchilas',
-  'Sucumbíos',
-  'Tungurahua',
-  'Zamora Chinchipe',
-]
+import { PROVINCES } from '../../../utils/provinces'
 
 // Los códigos `type` y los costos son los que ya esperan la confirmación y el pedido
 const SHIPPING_OPTIONS = [

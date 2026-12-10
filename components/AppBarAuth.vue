@@ -317,15 +317,18 @@
                         </v-col>
                         <v-row>
                           <v-col md="6">
-                            <v-text-field
+                            <v-autocomplete
                               v-model="province"
+                              :items="provinceOptions"
                               outlined
                               rounded
                               label="Provincia"
                               required
                               dense
-                              :rules="[(v) => !!v || 'Ingrese una provincia']"
-                            ></v-text-field>
+                              no-data-text="No hay provincias con ese nombre"
+                              :menu-props="{ offsetY: true, maxHeight: 320 }"
+                              :rules="[(v) => !!v || 'Seleccione una provincia']"
+                            ></v-autocomplete>
                           </v-col>
 
                           <v-col md="6">
@@ -374,9 +377,11 @@
 </template>
 <script>
 import { mapMutations, mapGetters } from 'vuex'
+import { PROVINCES } from '../utils/provinces'
 export default {
   data() {
     return {
+      provinceOptions: PROVINCES,
       search: '',
       order: 0,
       dialog: false,
