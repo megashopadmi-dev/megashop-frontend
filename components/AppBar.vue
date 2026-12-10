@@ -71,7 +71,7 @@
             </div>
           </v-btn>
 
-          <div v-else>
+          <div v-else class="d-flex align-center">
             <!-- Role Admin-->
             <div v-if="$auth.user.role === 'administrador'" class="d-flex">
               <v-btn nuxt to="/admin" class="text-capitalize blue-grey"
@@ -213,6 +213,17 @@
                 </div>
               </v-btn>
             </div>
+            <!-- Cerrar sesión: disponible para cualquier rol -->
+            <v-btn
+              text
+              class="text-capitalize ml-1"
+              aria-label="Cerrar sesión"
+              title="Cerrar sesión"
+              @click="logout"
+            >
+              <v-icon>mdi-logout</v-icon>
+              <span class="hidden-sm-and-down ml-1">Salir</span>
+            </v-btn>
           </div>
         </v-row>
         <div>
@@ -441,6 +452,28 @@ export default {
   },
 
   methods: {
+    logout() {
+      this.$swal({
+        title: '¿Cerrar sesión?',
+        text: 'Podrás volver a ingresar cuando quieras.',
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#2b4ba3',
+        cancelButtonColor: '#6b7490',
+        confirmButtonText: 'Cerrar sesión',
+        cancelButtonText: 'Cancelar',
+      }).then(async (result) => {
+        if (!result.isConfirmed) return
+        try {
+          await this.$auth.logout()
+        } catch (error) {
+          // Si falla, se limpia la sesión local igualmente
+          this.$auth.reset()
+        }
+        this.$store.dispatch('deleteCart')
+        if (this.$route.path !== '/') this.$router.push('/')
+      })
+    },
     loadProvinces() {
       this.dialog = true
 
