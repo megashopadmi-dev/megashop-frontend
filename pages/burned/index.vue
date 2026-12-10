@@ -43,6 +43,23 @@
         </ul>
       </section>
 
+      <!-- Vender un seminuevo -->
+      <section class="brn-sell">
+        <span class="brn-sell__icon"><v-icon color="white">mdi-cash-plus</v-icon></span>
+        <div class="brn-sell__text">
+          <b>¿Tienes tecnología o un vehículo seminuevo para vender?</b>
+          <small>
+            <v-icon x-small color="#b86e00">mdi-file-document-check-outline</v-icon>
+            Solo aceptamos productos con <strong>factura o documentos de propiedad</strong>.
+            Revisamos cada solicitud antes de publicarla.
+          </small>
+        </div>
+        <v-btn rounded depressed large color="primary" class="brn-sell__btn text-none font-weight-bold" nuxt to="/burned/vender">
+          <v-icon left>mdi-upload-outline</v-icon>
+          Vender mi seminuevo
+        </v-btn>
+      </section>
+
       <!-- Controles -->
       <section class="brn-controls">
         <label class="brn-search">
@@ -426,6 +443,48 @@ $line: #eef0f5;
 }
 
 /* Encabezado */
+/* Vender un seminuevo */
+.brn-sell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 18px 20px;
+  margin-bottom: 22px;
+  border-radius: 22px;
+  background: linear-gradient(135deg, #eef2ff 0%, #f7f9ff 100%);
+  border: 1px solid #d9e2fb;
+}
+.brn-sell__icon {
+  width: 48px;
+  height: 48px;
+  flex: none;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(135deg, #2b4ba3, #4f7cff);
+  box-shadow: 0 10px 20px -12px rgba(43, 75, 163, 0.9);
+}
+.brn-sell__text {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  b {
+    color: #1c2340;
+    font-size: 1.02rem;
+    font-weight: 800;
+  }
+  small {
+    color: #6b7490;
+    font-size: 0.85rem;
+  }
+  strong {
+    color: #b86e00;
+  }
+}
+
 .brn-hero {
   display: flex;
   align-items: flex-end;
@@ -791,6 +850,9 @@ $line: #eef0f5;
 }
 
 @media (max-width: 600px) {
+  .brn-sell__btn {
+    width: 100%;
+  }
   .brn-perks {
     flex-wrap: nowrap;
     overflow-x: auto;

@@ -4,6 +4,10 @@
       <v-toolbar color="blue" dark dense flat>
         <v-toolbar-title>Mis Burned</v-toolbar-title>
         <v-spacer></v-spacer>
+        <v-btn small light depressed class="text-none font-weight-bold" nuxt to="/admin/burnerd/solicitudes">
+          <v-icon left small>mdi-inbox-arrow-down-outline</v-icon>
+          Solicitudes de venta
+        </v-btn>
       </v-toolbar>
       <v-card-title>
         <v-text-field
