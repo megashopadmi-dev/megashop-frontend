@@ -108,15 +108,25 @@ export default {
           secure: true,
         },
       },
+      // El idToken de Firebase dura 1 hora: el esquema "refresh" lo renueva
+      // con el refreshToken para que la sesión no se cierre sola.
       local: {
+        scheme: 'refresh',
         token: {
           property: 'data.idToken',
           global: true,
+          maxAge: 60 * 60,
         },
-
+        refreshToken: {
+          property: 'data.refreshToken',
+          data: 'refreshToken',
+          maxAge: 60 * 60 * 24 * 30,
+        },
         endpoints: {
           login: { url: '/auth/login', method: 'post' },
+          refresh: { url: '/auth/refresh', method: 'post' },
           user: { url: '/user/me', method: 'get' },
+          logout: false,
         },
       },
     },
