@@ -60,6 +60,15 @@
               <span class="ab-item__cat">{{ (b.category && b.category.name) || 'Sin categoría' }}</span>
               <b class="ab-item__name">{{ b.name }}</b>
               <small class="ab-item__desc">{{ b.description }}</small>
+              <span v-if="b.documents && b.documents.length" class="ab-docs">
+                <v-icon x-small color="#15925f">mdi-file-document-check-outline</v-icon>
+                {{ b.documentType || 'Documentos' }}:
+                <a v-for="(u, i) in b.documents" :key="u" :href="u" target="_blank" rel="noopener">ver {{ i + 1 }}</a>
+              </span>
+              <span v-else class="ab-docs is-missing">
+                <v-icon x-small color="#b86e00">mdi-file-document-alert-outline</v-icon>
+                Sin documentos de propiedad
+              </span>
             </div>
             <div class="ab-item__scores">
               <span v-for="sc in scoresOf(b)" :key="sc.label">
@@ -103,6 +112,21 @@
                 <!-- 1. Producto -->
                 <section class="ab-card">
                   <h2 class="ab-card__title"><span class="ab-num">1</span> Datos del producto</h2>
+                  <div class="ab-types" role="radiogroup" aria-label="Tipo de producto">
+                    <button
+                      v-for="t in types"
+                      :key="t.value"
+                      type="button"
+                      role="radio"
+                      :aria-checked="String(formProduct.type === t.value)"
+                      class="ab-type"
+                      :class="{ 'is-active': formProduct.type === t.value }"
+                      @click="formProduct.type = t.value"
+                    >
+                      <v-icon small :color="formProduct.type === t.value ? 'primary' : '#6b7490'">{{ t.icon }}</v-icon>
+                      {{ t.label }}
+                    </button>
+                  </div>
                   <v-select
                     v-model="categoryId"
                     :items="category"
@@ -223,9 +247,42 @@
                   <p v-if="tried && !formProduct.imageSelected" class="ab-error">La foto es obligatoria.</p>
                 </section>
 
-                <!-- 3. Contacto -->
+                <!-- 3. Documentos -->
+                <section class="ab-card ab-card--docs">
+                  <h2 class="ab-card__title"><span class="ab-num">3</span> Factura o documentos de propiedad</h2>
+                  <p class="ab-hint">
+                    Obligatorio. Foto o escaneo legible, hasta {{ maxDocs }} imágenes. Solo los ve el equipo de
+                    Megashop: no se publican.
+                  </p>
+                  <v-select
+                    v-model="formProduct.documentType"
+                    :items="docTypes"
+                    label="¿Qué documento adjuntas?"
+                    :rules="[(v) => !!v || 'Indica el tipo de documento']"
+                    outlined
+                    dense
+                  />
+                  <div class="ab-files">
+                    <div v-for="(f, i) in documents" :key="f.id" class="ab-thumb">
+                      <img :src="f.data" :alt="`Documento ${i + 1}`" />
+                      <button type="button" class="ab-thumb__del" :aria-label="`Quitar documento ${i + 1}`" @click="documents.splice(i, 1)">
+                        <v-icon x-small color="white">mdi-close</v-icon>
+                      </button>
+                    </div>
+                    <label v-if="documents.length < maxDocs" class="ab-add-doc">
+                      <input type="file" accept="image/*" multiple @change="pickDocs" />
+                      <v-icon color="#b86e00">mdi-file-document-plus-outline</v-icon>
+                      <small>Agregar documento</small>
+                    </label>
+                  </div>
+                  <p v-if="tried && !documents.length" class="ab-error">
+                    Sin factura o documentos de propiedad no se puede crear el producto.
+                  </p>
+                </section>
+
+                <!-- 4. Contacto -->
                 <section class="ab-card">
-                  <h2 class="ab-card__title"><span class="ab-num">3</span> Contacto</h2>
+                  <h2 class="ab-card__title"><span class="ab-num">4</span> Contacto</h2>
                   <v-text-field
                     v-model.trim="formProduct.whatsapp"
                     label="WhatsApp"
@@ -273,6 +330,8 @@ const emptyProduct = () => ({
   statephysical: 0,
   image: '',
   imageSelected: null,
+  type: 'tecnologia',
+  documentType: '',
 })
 
 export default {
@@ -295,6 +354,12 @@ export default {
     loading: false,
     loadingCategories: false,
     fileName: '',
+    documents: [],
+    maxDocs: 3,
+    types: [
+      { value: 'tecnologia', label: 'Tecnología', icon: 'mdi-laptop' },
+      { value: 'vehiculo', label: 'Vehículo', icon: 'mdi-car-side' },
+    ],
     categoryId: '',
     category: [],
     formProduct: emptyProduct(),
@@ -329,6 +394,11 @@ export default {
     return { title: 'Burned | Admin Megashop' }
   },
   computed: {
+    docTypes() {
+      return this.formProduct.type === 'vehiculo'
+        ? ['Matrícula del vehículo', 'Matrícula y contrato de compraventa', 'Factura del vehículo']
+        : ['Factura de compra', 'Factura y garantía', 'Otro documento de propiedad']
+    },
     filtered() {
       const q = this.normalize(this.search)
       return this.burned.filter((b) => {
@@ -347,7 +417,33 @@ export default {
       ]
     },
   },
+  watch: {
+    'formProduct.type'() {
+      if (!this.docTypes.includes(this.formProduct.documentType)) this.formProduct.documentType = ''
+    },
+  },
   methods: {
+    pickDocs(event) {
+      const files = Array.from(event.target.files || [])
+      event.target.value = ''
+      files.slice(0, Math.max(0, this.maxDocs - this.documents.length)).forEach((file) => {
+        if (!file.type.startsWith('image/')) {
+          this.$swal({ icon: 'warning', title: 'Solo imágenes', text: 'Sube fotos o escaneos en JPG o PNG.', confirmButtonColor: '#2b4ba3' })
+          return
+        }
+        if (file.size > 8 * 1024 * 1024) {
+          this.$swal({ icon: 'warning', title: 'Imagen muy pesada', text: `${file.name} supera los 8 MB.`, confirmButtonColor: '#2b4ba3' })
+          return
+        }
+        const reader = new FileReader()
+        reader.onload = (e) => {
+          if (this.documents.length < this.maxDocs) {
+            this.documents.push({ id: `${Date.now()}-${Math.random()}`, data: e.target.result })
+          }
+        }
+        reader.readAsDataURL(file)
+      })
+    },
     normalize(s) {
       return String(s || '')
         .toLowerCase()
@@ -404,7 +500,7 @@ export default {
     async newBurned() {
       this.tried = true
       const ok = this.$refs.form.validate()
-      if (!ok || !this.formProduct.imageSelected) return
+      if (!ok || !this.formProduct.imageSelected || !this.documents.length) return
       this.loading = true
       try {
         const instanceResult = await this.$cloudinary.upload(this.formProduct.imageSelected, {
@@ -412,6 +508,12 @@ export default {
           uploadPreset: 'megashop_unsigned',
         })
         this.formProduct.image = instanceResult.secure_url
+        const documents = []
+        for (const d of this.documents) {
+          const r = await this.$cloudinary.upload(d.data, { folder: 'burner/documentos', uploadPreset: 'megashop_unsigned' })
+          if (!r || !r.secure_url) throw new Error('upload')
+          documents.push(r.secure_url)
+        }
 
         await this.$axios.$post('/burned/create', {
           category: this.categoryId,
@@ -424,6 +526,9 @@ export default {
           stateFunctional: this.formProduct.stateFuntional,
           stateFisico: this.formProduct.statephysical,
           usageTime: this.formProduct.usageTime,
+          type: this.formProduct.type,
+          documentType: this.formProduct.documentType,
+          documents,
         })
 
         this.$swal({
@@ -438,7 +543,9 @@ export default {
         this.$swal({
           icon: 'error',
           title: 'No se pudo crear el Burned',
-          text: 'Revisa los campos e inténtalo nuevamente.',
+          text:
+            (error && error.response && error.response.data && error.response.data.message) ||
+            'Revisa los campos e inténtalo nuevamente.',
           confirmButtonColor: '#2b4ba3',
         })
       } finally {
@@ -498,6 +605,7 @@ export default {
       this.tried = false
       this.categoryId = ''
       this.fileName = ''
+      this.documents = []
       this.formProduct = emptyProduct()
       this.$nextTick(() => this.$refs.form && this.$refs.form.resetValidation())
     },
@@ -842,6 +950,116 @@ $line: #eef0f5;
   small {
     margin-left: 6px;
     font-weight: 700;
+  }
+}
+
+.ab-docs {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+  font-size: 0.74rem;
+  color: #15925f;
+  a {
+    color: $primary;
+    font-weight: 700;
+    text-decoration: none;
+  }
+  &.is-missing {
+    color: #b86e00;
+  }
+}
+
+/* Tipo */
+.ab-types {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.ab-type {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px 12px;
+  border: 2px solid $line;
+  border-radius: 12px;
+  font-weight: 700;
+  color: $muted;
+  transition: border-color 0.15s, background 0.15s;
+  &:hover {
+    border-color: #c9d6fb;
+  }
+  &.is-active {
+    border-color: $primary;
+    background: #f4f7ff;
+    color: $ink;
+  }
+}
+
+/* Documentos */
+.ab-card--docs {
+  border-color: #f6dca8;
+}
+.ab-files {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.ab-thumb,
+.ab-add-doc {
+  width: 84px;
+  height: 84px;
+  border-radius: 14px;
+}
+.ab-thumb {
+  position: relative;
+  overflow: hidden;
+  border: 1px solid #f0cf8f;
+  img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+  }
+}
+.ab-thumb__del {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: rgba(28, 35, 64, 0.75);
+}
+.ab-add-doc {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  border: 2px dashed #f0cf8f;
+  background: #fffaf0;
+  cursor: pointer;
+  small {
+    color: #b86e00;
+    font-weight: 700;
+    font-size: 0.68rem;
+    text-align: center;
+  }
+  input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+  }
+  &:hover {
+    border-color: #b86e00;
   }
 }
 
