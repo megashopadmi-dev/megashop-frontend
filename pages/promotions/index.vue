@@ -128,8 +128,6 @@
 <script>
 import { optimizeImage } from '../../utils/cloudinary'
 
-const DAY = 24 * 60 * 60 * 1000
-
 export default {
   async asyncData({ $axios }) {
     try {
@@ -180,10 +178,11 @@ export default {
       const d = this.$dayjs(String(p.timeFinish || '').slice(0, 10))
       return d.isValid() ? d.endOf('day').valueOf() : Infinity
     },
+    // Días de calendario hasta el último día: 0 = termina hoy, 1 = mañana
     daysLeft(p) {
-      const end = this.endTime(p)
-      if (end === Infinity) return Infinity
-      return Math.floor((end - Date.now()) / DAY)
+      const end = this.$dayjs(String(p.timeFinish || '').slice(0, 10))
+      if (!end.isValid()) return Infinity
+      return end.startOf('day').diff(this.$dayjs().startOf('day'), 'day')
     },
     timeLeftText(p) {
       const days = this.daysLeft(p)
