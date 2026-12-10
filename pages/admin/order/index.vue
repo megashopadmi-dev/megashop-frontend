@@ -11,7 +11,7 @@
             pedido.
           </p>
         </div>
-        <div class="ord-top__actions">
+        <div v-show="tab === 'orders'" class="ord-top__actions">
           <v-btn
             rounded
             outlined
@@ -37,6 +37,44 @@
         </div>
       </div>
 
+      <!-- Pestañas: pedidos y solicitudes de Burned -->
+      <div class="ord-tabs" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="String(tab === 'orders')"
+          class="ord-tab"
+          :class="{ 'is-active': tab === 'orders' }"
+          @click="setTab('orders')"
+        >
+          <v-icon small>mdi-receipt-text-outline</v-icon>
+          Pedidos
+          <span class="ord-tab__count">{{ orders.length }}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          :aria-selected="String(tab === 'burned')"
+          class="ord-tab"
+          :class="{ 'is-active': tab === 'burned' }"
+          @click="setTab('burned')"
+        >
+          <v-icon small>mdi-recycle</v-icon>
+          Solicitudes Burned
+          <span v-if="burnedPending" class="ord-tab__count is-alert">{{ burnedPending }}</span>
+        </button>
+      </div>
+
+      <!-- Solicitudes de usuarios para vender seminuevos en Burned -->
+      <section v-show="tab === 'burned'" class="ord-burned">
+        <p class="ord-sub mb-4">
+          Productos y vehículos que los usuarios quieren vender. Revisa la factura o los documentos de
+          propiedad y aprueba para publicarlos en Burned.
+        </p>
+        <admin-burned-requests @pending="burnedPending = $event" />
+      </section>
+
+      <div v-show="tab === 'orders'">
       <!-- Indicadores -->
       <v-row class="ord-kpis" dense>
         <v-col v-for="k in kpis" :key="k.label" cols="6" md="3">
@@ -279,11 +317,14 @@
           </template>
         </v-data-table>
       </section>
+      </div>
     </v-container>
   </div>
 </template>
 
 <script>
+import AdminBurnedRequests from '~/components/AdminBurnedRequests.vue'
+
 const STATES = {
   review: { text: 'En revisión', order: 1 },
   pending: { text: 'Pendiente', order: 2 },
@@ -294,6 +335,7 @@ const STATES = {
 const FINAL_STATES = ['paid', 'canceled', 'rejected']
 
 export default {
+  components: { AdminBurnedRequests },
   layout: 'dashboard',
   middleware: ['auth', 'admin'],
 
@@ -308,6 +350,8 @@ export default {
 
   data() {
     return {
+      tab: this.$route.query.tab === 'burned' ? 'burned' : 'orders',
+      burnedPending: 0,
       orders: [],
       loading: false,
       search: '',
@@ -435,6 +479,10 @@ export default {
   },
 
   methods: {
+    setTab(tab) {
+      this.tab = tab
+      this.$router.replace({ query: { ...this.$route.query, tab: tab === 'orders' ? undefined : tab } })
+    },
     normalize(text) {
       return String(text || '')
         .toLowerCase()
@@ -711,6 +759,54 @@ $c-rejected: #c62828;
 }
 
 /* Panel */
+/* Pestañas */
+.ord-tabs {
+  display: inline-flex;
+  gap: 4px;
+  padding: 4px;
+  margin: 4px 0 16px;
+  background: #fff;
+  border: 1px solid $line;
+  border-radius: 999px;
+}
+.ord-tab {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 16px;
+  border-radius: 999px;
+  font-weight: 700;
+  font-size: 0.88rem;
+  color: #6b7490;
+  transition: background 0.15s, color 0.15s;
+  .v-icon {
+    color: inherit !important;
+  }
+  &:hover {
+    color: #2b4ba3;
+  }
+  &.is-active {
+    background: #2b4ba3;
+    color: #fff;
+  }
+}
+.ord-tab__count {
+  min-width: 20px;
+  padding: 0 6px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  line-height: 20px;
+  text-align: center;
+  background: rgba(107, 116, 144, 0.15);
+  &.is-alert {
+    background: #e5484d;
+    color: #fff;
+  }
+}
+.ord-tab.is-active .ord-tab__count:not(.is-alert) {
+  background: rgba(255, 255, 255, 0.25);
+}
+
 .ord-panel {
   margin-top: 8px;
   background: #fff;
