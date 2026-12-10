@@ -157,6 +157,38 @@
                   />
                 </v-col>
               </v-row>
+
+              <!-- Estado -->
+              <div class="bs-states">
+                <h3 class="bs-states__title">Estado</h3>
+                <p class="bs-hint">Califica con honestidad del 1 al 10. Lo verificaremos al revisar el producto.</p>
+                <div v-for="s in stateBars" :key="s.key" class="bs-state-row">
+                  <div class="bs-state-row__head">
+                    <span class="bs-state-row__label">
+                      <v-icon small :color="scoreColor(form[s.key])">{{ s.icon }}</v-icon>
+                      {{ s.label }}
+                    </span>
+                    <span class="bs-state-row__value" :style="{ color: scoreColor(form[s.key]) }">
+                      <b>{{ form[s.key] || '–' }}</b>/10
+                      <small v-if="form[s.key]">{{ scoreText(form[s.key]) }}</small>
+                    </span>
+                  </div>
+                  <v-slider
+                    v-model="form[s.key]"
+                    :aria-label="`Estado ${s.label.toLowerCase()} del 1 al 10`"
+                    min="0"
+                    max="10"
+                    step="1"
+                    ticks
+                    :thumb-label="form[s.key] ? 'always' : false"
+                    :color="scoreColor(form[s.key])"
+                    :track-color="'#e6e9f2'"
+                    :rules="[scoreRule]"
+                    :hint="s.hint"
+                    persistent-hint
+                  />
+                </div>
+              </div>
             </section>
 
             <!-- 3. Fotos -->
@@ -303,6 +335,8 @@ const emptyForm = () => ({
   sellerName: '',
   whatsapp: '',
   declaration: false,
+  stateFunctional: 0,
+  stateFisico: 0,
 })
 
 export default {
@@ -321,6 +355,20 @@ export default {
       types: [
         { value: 'tecnologia', label: 'Tecnología', detail: 'Celulares, laptops, consolas, TV…', icon: 'mdi-laptop' },
         { value: 'vehiculo', label: 'Vehículo', detail: 'Autos, motos, bicicletas eléctricas…', icon: 'mdi-car-side' },
+      ],
+      stateBars: [
+        {
+          key: 'stateFunctional',
+          label: 'Funcional',
+          icon: 'mdi-cog-outline',
+          hint: '¿Qué tan bien funciona? 10 = todo funciona perfecto.',
+        },
+        {
+          key: 'stateFisico',
+          label: 'Físico',
+          icon: 'mdi-hand-back-left-outline',
+          hint: '¿Cómo se ve? 10 = sin rayones ni golpes.',
+        },
       ],
       stateText: { pending: 'En revisión', approved: 'Aprobada', rejected: 'Rechazada' },
     }
@@ -350,6 +398,22 @@ export default {
   methods: {
     req: (v) => !!(v && String(v).trim()) || 'Campo requerido',
     priceRule: (v) => Number(v) > 0 || 'Indica un precio válido',
+    scoreRule: (v) => Number(v) >= 1 || 'Califica del 1 al 10',
+    scoreColor(v) {
+      const n = Number(v) || 0
+      if (!n) return '#9aa1b9'
+      if (n >= 8) return '#15925f'
+      if (n >= 5) return '#e08a00'
+      return '#c62828'
+    },
+    scoreText(v) {
+      const n = Number(v) || 0
+      if (n >= 9) return 'Como nuevo'
+      if (n >= 7) return 'Muy bueno'
+      if (n >= 5) return 'Bueno, con detalles'
+      if (n >= 3) return 'Regular'
+      return 'Con fallas'
+    },
     yearRule: (v) => !v || /^(19|20)\d{2}$/.test(v) || 'Año no válido',
     phoneRule: (v) => /^\+?\d{7,15}$/.test(String(v || '').replace(/[\s-]/g, '')) || 'WhatsApp no válido',
     thumb(url) {
@@ -621,6 +685,49 @@ $warn: #b86e00;
   &.is-active {
     border-color: $primary;
     background: #f4f7ff;
+  }
+}
+
+/* Estado */
+.bs-states {
+  margin-top: 8px;
+  padding-top: 16px;
+  border-top: 1px solid $line;
+}
+.bs-states__title {
+  font-size: 0.95rem;
+  font-weight: 800;
+  color: $ink;
+  margin-bottom: 8px;
+}
+.bs-state-row {
+  margin-bottom: 10px;
+  ::v-deep .v-slider__thumb-label {
+    font-weight: 800;
+  }
+}
+.bs-state-row__head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 26px;
+}
+.bs-state-row__label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 700;
+  color: $ink;
+}
+.bs-state-row__value {
+  font-size: 0.85rem;
+  b {
+    font-size: 1.15rem;
+  }
+  small {
+    margin-left: 6px;
+    font-weight: 700;
   }
 }
 

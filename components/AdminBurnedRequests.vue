@@ -38,6 +38,15 @@
 
           <p class="bq-desc">{{ r.description }}</p>
 
+          <div v-if="r.stateFunctional || r.stateFisico" class="bq-scores">
+            <span class="bq-scores__who">Según el vendedor:</span>
+            <span v-for="sc in scoresOf(r)" :key="sc.label" class="bq-scores__item">
+              {{ sc.label }}
+              <span class="bq-scores__bar"><i :style="{ width: `${sc.value * 10}%`, background: scoreColor(sc.value) }" /></span>
+              <b :style="{ color: scoreColor(sc.value) }">{{ sc.value }}/10</b>
+            </span>
+          </div>
+
           <div class="bq-label">Fotos ({{ r.photos.length }})</div>
           <div class="bq-imgs">
             <a v-for="(u, i) in r.photos" :key="u" :href="u" target="_blank" rel="noopener">
@@ -145,6 +154,10 @@
                 <v-text-field v-model.trim="publish.whatsapp" label="WhatsApp de contacto" :rules="[req]" outlined dense />
               </v-col>
             </v-row>
+            <p v-if="publish.sellerScores" class="bq-dialog__seller">
+              El vendedor calificó: funcional {{ publish.sellerScores.f }}/10 · físico {{ publish.sellerScores.p }}/10.
+              Ajústalo según lo que verificaste.
+            </p>
             <div class="bq-score">
               <span>Estado físico: <b>{{ publish.stateFisico }}/10</b></span>
               <v-slider v-model="publish.stateFisico" min="1" max="10" step="1" ticks hide-details color="primary" />
@@ -218,6 +231,7 @@ export default {
       whatsapp: '',
       stateFisico: 8,
       stateFunctional: 8,
+      sellerScores: null,
       include: '',
       image: '',
       photos: [],
@@ -265,6 +279,17 @@ export default {
         this.categories = []
       }
     },
+    scoresOf(r) {
+      return [
+        { label: 'Funcional', value: Number(r.stateFunctional) || 0 },
+        { label: 'Físico', value: Number(r.stateFisico) || 0 },
+      ]
+    },
+    scoreColor(v) {
+      if (v >= 8) return '#15925f'
+      if (v >= 5) return '#e08a00'
+      return '#c62828'
+    },
     count(state) {
       return state === 'all' ? this.requests.length : this.requests.filter((r) => r.state === state).length
     },
@@ -292,8 +317,9 @@ export default {
         category: null,
         price: r.price,
         whatsapp: r.whatsapp,
-        stateFisico: 8,
-        stateFunctional: 8,
+        stateFisico: r.stateFisico || 8,
+        stateFunctional: r.stateFunctional || 8,
+        sellerScores: r.stateFunctional && r.stateFisico ? { f: r.stateFunctional, p: r.stateFisico } : null,
         include: '',
         image: r.photos[0] || '',
         photos: r.photos,
@@ -451,6 +477,41 @@ $line: #eef0f5;
   font-size: 0.88rem;
   margin: 10px 0;
   white-space: pre-line;
+}
+.bq-scores {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 16px;
+  margin: 0 0 6px;
+  font-size: 0.8rem;
+  color: #3b4260;
+}
+.bq-scores__who {
+  color: #6b7490;
+  font-weight: 600;
+}
+.bq-scores__item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.bq-scores__bar {
+  width: 70px;
+  height: 6px;
+  border-radius: 999px;
+  background: #eef0f5;
+  overflow: hidden;
+  i {
+    display: block;
+    height: 100%;
+    border-radius: inherit;
+  }
+}
+.bq-dialog__seller {
+  font-size: 0.82rem;
+  color: #3b4260;
+  margin: 0 0 8px;
 }
 .bq-label {
   display: flex;
