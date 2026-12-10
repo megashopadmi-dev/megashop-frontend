@@ -13,6 +13,11 @@
                 prepend-inner-icon="mdi-account"
                 :rules="emailRules"
                 label="Correo"
+                placeholder="tucorreo@ejemplo.com"
+                persistent-placeholder
+                type="email"
+                name="email"
+                autocomplete="username"
                 required
                 rounded
                 outlined
@@ -24,6 +29,9 @@
                 prepend-inner-icon="mdi-lock"
                 name="password"
                 label="Contraseña"
+                placeholder="Tu contraseña"
+                persistent-placeholder
+                autocomplete="current-password"
                 :rules="passRules"
                 required
                 rounded
@@ -161,4 +169,11 @@ export default {
 }
 </script>
 
-<style></style>
+<style scoped>
+/* La etiqueta queda siempre arriba: así no se monta sobre el texto que
+   autocompleta el navegador (Vuetify no detecta el autocompletado). */
+::v-deep input:-webkit-autofill {
+  -webkit-text-fill-color: #1c2340;
+  transition: background-color 9999s ease-out 0s;
+}
+</style>
