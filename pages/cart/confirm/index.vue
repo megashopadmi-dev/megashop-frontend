@@ -191,7 +191,7 @@
                 <span>${{ money(subTotal) }}</span>
               </div>
               <div class="co-summary__row">
-                <span>IVA (12%)</span>
+                <span>IVA (15%)</span>
                 <span>${{ money(iva) }}</span>
               </div>
               <div class="co-summary__row">
@@ -411,7 +411,7 @@ export default {
         state,
         subtotal: this.$store.getters.getSubTotal,
         totalOrder: this.$store.getters.getTotal,
-        iva: 12,
+        iva: 15,
         shipment: {
           type: this.infoEnvio.tipoEnvio,
           amount: this.shippingCost,

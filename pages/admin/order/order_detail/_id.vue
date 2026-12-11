@@ -102,7 +102,7 @@
 
               <div class="od-totals">
                 <div><span>Subtotal (sin IVA)</span><span>{{ money(order.subtotal) }}</span></div>
-                <div><span>IVA (12%)</span><span>{{ money(order.iva) }}</span></div>
+                <div><span>IVA ({{ ivaPercent }}%)</span><span>{{ money(order.iva) }}</span></div>
                 <div><span>Total productos</span><span>{{ money(order.totalOrder) }}</span></div>
                 <div>
                   <span>Envío · {{ shipping.label }}</span>
@@ -329,6 +329,12 @@ export default {
     return { title: this.order.idOrder ? `Pedido ${this.order.idOrder}` : 'Pedido' }
   },
   computed: {
+    // Cada pedido conserva el porcentaje con el que se creó
+    ivaPercent() {
+      const subtotal = Number(this.order && this.order.subtotal)
+      const iva = Number(this.order && this.order.iva)
+      return subtotal > 0 && iva >= 0 ? Math.round((iva / subtotal) * 100) : 15
+    },
     user() {
       return this.order.user || null
     },

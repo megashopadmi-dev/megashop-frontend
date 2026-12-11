@@ -71,7 +71,7 @@ export default {
           state.productsCart[i].quantity
       }
 
-      const subtotal = suma / 1.12
+      const subtotal = suma / 1.15
       const ivaValue = Math.round((suma - subtotal) * 100) / 100
 
       // state.subTotal = subtotal
@@ -96,7 +96,7 @@ export default {
           state.productsCart[i].quantity
       }
 
-      const subtotal = suma / 1.12
+      const subtotal = suma / 1.15
       const ivaValue = suma - subtotal
 
       state.subTotal = subtotal
@@ -115,7 +115,7 @@ export default {
           state.productsCart[i].quantity
       }
 
-      const subtotal = suma / 1.12
+      const subtotal = suma / 1.15
       const ivaValue = suma - subtotal
 
       state.subTotal = subtotal
@@ -134,7 +134,7 @@ export default {
           state.productsCart[i].quantity
       }
 
-      const subtotal = suma / 1.12
+      const subtotal = suma / 1.15
       const ivaValue = suma - subtotal
 
       state.subTotal = subtotal

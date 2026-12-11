@@ -174,7 +174,7 @@
               </ul>
               <div class="cod-totals">
                 <div><span>Subtotal (sin IVA)</span><span>{{ money(order.subtotal) }}</span></div>
-                <div><span>IVA (12%)</span><span>{{ money(order.iva) }}</span></div>
+                <div><span>IVA ({{ ivaPercent }}%)</span><span>{{ money(order.iva) }}</span></div>
                 <div><span>Envío</span><span>{{ shippingCost ? money(shippingCost) : 'Gratis' }}</span></div>
                 <div class="cod-totals__grand">
                   <span>Total</span>
@@ -308,7 +308,7 @@
               </ul>
               <div class="cod-totals">
                 <div><span>Subtotal (sin IVA)</span><span>{{ money(order.subtotal) }}</span></div>
-                <div><span>IVA (12%)</span><span>{{ money(order.iva) }}</span></div>
+                <div><span>IVA ({{ ivaPercent }}%)</span><span>{{ money(order.iva) }}</span></div>
                 <div><span>Envío</span><span>{{ shippingCost ? money(shippingCost) : 'Gratis' }}</span></div>
                 <div class="cod-totals__grand">
                   <span>Total</span>
@@ -475,6 +475,12 @@ export default {
     }
   },
   computed: {
+    // Cada pedido conserva el porcentaje con el que se creó
+    ivaPercent() {
+      const subtotal = Number(this.order && this.order.subtotal)
+      const iva = Number(this.order && this.order.iva)
+      return subtotal > 0 && iva >= 0 ? Math.round((iva / subtotal) * 100) : 15
+    },
     isPayment() {
       return this.mode === 'payment'
     },

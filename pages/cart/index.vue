@@ -155,7 +155,7 @@
               <span>${{ money(subTotal) }}</span>
             </div>
             <div class="cart-summary__row">
-              <span>IVA (12%)</span>
+              <span>IVA (15%)</span>
               <span>${{ money(iva) }}</span>
             </div>
             <div class="cart-summary__row is-muted">
