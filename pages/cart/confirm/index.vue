@@ -61,6 +61,42 @@
 
       <v-row v-else>
         <v-col cols="12" md="7" lg="8">
+          <!-- Pago -->
+          <section class="co-card">
+            <h2 class="co-card__title">
+              <span class="co-card__num"><v-icon x-small color="primary">mdi-bank-outline</v-icon></span>
+              {{ isTransfer ? 'Pago por transferencia bancaria' : 'Pago en línea' }}
+            </h2>
+            <template v-if="isTransfer">
+              <p class="cf-note">
+                Transfiere <b>${{ money(grandTotal) }}</b> a la siguiente cuenta.
+                Tu pedido se procesa cuando recibamos el pago; después de
+                realizar el pedido podrás subir el comprobante desde el detalle de tu orden.
+              </p>
+              <dl class="cf-bank">
+                <div v-for="row in bankRows" :key="row.label">
+                  <dt>{{ row.label }}</dt>
+                  <dd>
+                    {{ row.value }}
+                    <button
+                      v-if="row.copy"
+                      type="button"
+                      class="cf-copy"
+                      :aria-label="`Copiar ${row.label}`"
+                      @click="copy(row.value, row.label)"
+                    >
+                      <v-icon x-small color="primary">mdi-content-copy</v-icon>
+                    </button>
+                  </dd>
+                </div>
+              </dl>
+            </template>
+            <template v-else>
+              <p class="cf-note">Realiza tu pago en línea de manera segura, fácil y rápida.</p>
+              <div id="pp-button"></div>
+            </template>
+          </section>
+
           <!-- Datos del cliente -->
           <section class="co-card">
             <h2 class="co-card__title">
@@ -138,42 +174,6 @@
                 <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
               </li>
             </ul>
-          </section>
-
-          <!-- Pago -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num"><v-icon x-small color="primary">mdi-bank-outline</v-icon></span>
-              {{ isTransfer ? 'Pago por transferencia bancaria' : 'Pago en línea' }}
-            </h2>
-            <template v-if="isTransfer">
-              <p class="cf-note">
-                Transfiere <b>${{ money(grandTotal) }}</b> a la siguiente cuenta.
-                Tu pedido se procesa cuando recibamos el pago; después de
-                realizar el pedido podrás subir el comprobante desde el detalle de tu orden.
-              </p>
-              <dl class="cf-bank">
-                <div v-for="row in bankRows" :key="row.label">
-                  <dt>{{ row.label }}</dt>
-                  <dd>
-                    {{ row.value }}
-                    <button
-                      v-if="row.copy"
-                      type="button"
-                      class="cf-copy"
-                      :aria-label="`Copiar ${row.label}`"
-                      @click="copy(row.value, row.label)"
-                    >
-                      <v-icon x-small color="primary">mdi-content-copy</v-icon>
-                    </button>
-                  </dd>
-                </div>
-              </dl>
-            </template>
-            <template v-else>
-              <p class="cf-note">Realiza tu pago en línea de manera segura, fácil y rápida.</p>
-              <div id="pp-button"></div>
-            </template>
           </section>
         </v-col>
 
