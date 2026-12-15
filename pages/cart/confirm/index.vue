@@ -60,7 +60,7 @@
       </div>
 
       <v-row v-else>
-        <v-col cols="12" md="7" lg="8">
+        <v-col cols="12">
           <!-- Pago -->
           <section class="co-card">
             <h2 class="co-card__title">
@@ -96,7 +96,9 @@
               <div id="pp-button"></div>
             </template>
           </section>
+        </v-col>
 
+        <v-col cols="12" md="7" lg="8">
           <!-- Datos del cliente -->
           <section class="co-card">
             <h2 class="co-card__title">
