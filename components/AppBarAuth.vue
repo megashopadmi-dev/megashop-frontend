@@ -486,7 +486,7 @@ export default {
             email: this.email,
             phone: '+593' + this.phone,
             password: this.password,
-            province: this.province.name,
+            province: this.province,
             city: this.city,
             cedula: this.cedula,
           }

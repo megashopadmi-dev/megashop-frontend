@@ -307,36 +307,31 @@
                           ></v-text-field>
                         </v-col>
                         <v-row>
-                          <v-col md="6 ">
-                            <v-select
+                          <v-col md="6">
+                            <v-autocomplete
                               v-model="province"
+                              :items="provinceOptions"
                               outlined
                               rounded
-                              :items="provinces"
                               label="Provincia"
-                              item-text="name"
-                              item-value="_id"
                               required
-                              return-object
                               dense
-                              :rules="[
-                                (v) => !!v || 'Seleccione una Provincia',
-                              ]"
-                              @change="loadCity()"
-                            ></v-select> </v-col
-                          ><v-col md="6">
-                            <v-select
+                              no-data-text="No hay provincias con ese nombre"
+                              :menu-props="{ offsetY: true, maxHeight: 320 }"
+                              :rules="[(v) => !!v || 'Seleccione una provincia']"
+                            ></v-autocomplete>
+                          </v-col>
+
+                          <v-col md="6">
+                            <v-text-field
                               v-model="city"
                               outlined
-                              :items="citys"
-                              label="Ciudad"
-                              item-text="name"
-                              item-value="name"
-                              required
                               rounded
+                              label="Ciudad"
+                              required
                               dense
-                              :rules="[(v) => !!v || 'Seleccione una ciudad']"
-                            ></v-select>
+                              :rules="[(v) => !!v || 'Ingrese una ciudad']"
+                            ></v-text-field>
                           </v-col>
                         </v-row>
                       </v-row>
@@ -373,9 +368,11 @@
 </template>
 <script>
 import { mapMutations, mapGetters } from 'vuex'
+import { PROVINCES } from '../utils/provinces'
 export default {
   data() {
     return {
+      provinceOptions: PROVINCES,
       search: '',
       order: 0,
       dialog: false,
@@ -481,7 +478,7 @@ export default {
             email: this.email,
             phone: '+593' + this.phone,
             password: this.password,
-            province: this.province.name,
+            province: this.province,
             city: this.city,
             cedula: this.cedula,
           }
