@@ -5,11 +5,11 @@
       aria-label="Abrir menú"
       @click="toggleDrawer"
     />
-    <v-container class="mx-auto py-0 px-4" fluid>
-      <v-row class="d-flex align-center">
-        <v-row class="d-flex flex-row align-center flex-nowrap">
+    <v-container class="mx-auto py-0 px-1 px-md-4" fluid>
+      <v-row class="d-flex align-center ma-0">
+        <v-row class="d-flex flex-row align-center flex-nowrap ma-0">
           <NuxtLink to="/" class="d-none d-md-block">
-            <img class="mt-2 brand-logo" src="/megashop-logo.png" alt="Megashop" />
+            <img class="brand-logo" src="/megashop-logo.png" alt="Megashop" />
           </NuxtLink>
 
           <v-text-field

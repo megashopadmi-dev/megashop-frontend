@@ -2,10 +2,10 @@
   <v-app-bar app fixed flat color="primary" dark max-width="100%">
     <v-app-bar-nav-icon class="hidden-md-and-up" @click="toggleDrawer" />
     <v-container class="mx-auto py-0">
-      <v-row class="d-flex align-center">
-        <v-row class="d-flex flex-row align-center flex-nowrap">
+      <v-row class="d-flex align-center ma-0">
+        <v-row class="d-flex flex-row align-center flex-nowrap ma-0">
           <NuxtLink to="/" class="d-none d-md-block">
-            <img width="148px" class="mt-2" src="/megashop-logo.png" />
+            <img width="148px" class="d-block" src="/megashop-logo.png" />
           </NuxtLink>
 
           <v-spacer></v-spacer>
@@ -13,7 +13,7 @@
             v-for="(link, i) in links"
             :key="i"
             v-bind="link"
-            class="hidden-sm-and-down text-capitalize mx-1 mt-2"
+            class="hidden-sm-and-down text-capitalize mx-1"
             text
             nuxt
             :to="link.to"
