@@ -5,21 +5,19 @@
         <!--   Redes Sociales -->
         <v-col cols="12" sm="2">
           <h3 class="pb-4">Redes Sociales</h3>
-          <v-row no-gutters>
-            <v-col
+          <div class="footer-social">
+            <a
               v-for="contact in contacts"
               :key="contact.name"
-              cols="3"
-              sm="4"
-              class="d-flex justify-start"
+              class="footer-social__link"
+              :href="contact.url"
+              target="_blank"
+              rel="noopener"
+              :aria-label="contact.name"
             >
-              <div>
-                <a class="white--text" :href="contact.url" target="_blank">
-                  <img width="30" :src="contact.icon" />
-                </a>
-              </div>
-            </v-col>
-          </v-row>
+              <img width="30" height="30" :src="contact.icon" :alt="contact.name" />
+            </a>
+          </div>
         </v-col>
         <!--   Contactos -->
         <v-col cols="12" sm="4" class="pt-8 pt-md-0">
@@ -130,5 +128,15 @@ li {
 }
 a {
   text-decoration: none;
+}
+/* Redes sociales: todas en una fila en el celular, sin huecos raros */
+.footer-social {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.footer-social__link,
+.footer-social__link img {
+  display: block;
 }
 </style>

@@ -1,12 +1,12 @@
 <template>
-  <v-container fluid fill-height>
+  <v-container fluid fill-height class="login-page">
     <v-layout align-center justify-center>
       <v-flex xs12 sm8 md4>
-        <v-card class="elevation-12">
-          <v-toolbar dark color="primary">
+        <v-card class="elevation-12 login-card">
+          <v-toolbar dark flat color="primary" class="login-card__head">
             <v-toolbar-title>Bienvenido a Megashop</v-toolbar-title>
           </v-toolbar>
-          <v-card-text>
+          <v-card-text class="login-card__body">
             <v-form ref="form" v-model="valid" lazy-validation>
               <v-text-field
                 v-model="formLogin.email"
@@ -44,19 +44,17 @@
               ></v-text-field>
             </v-form>
           </v-card-text>
-          <v-card-actions>
-            <a class="ml-8 py-6" @click="navigateToPage()"
-              >Recuperar Contraseña</a
+          <v-card-actions class="login-card__actions">
+            <a class="login-card__forgot" @click="navigateToPage()"
+              >Recuperar contraseña</a
             >
-
-            <v-spacer></v-spacer>
             <v-btn
               :disabled="!valid"
               :loading="loading"
               rounded
-              outlined
+              depressed
               color="primary"
-              class="mr-4 text-capitalize"
+              class="login-card__submit text-none font-weight-bold"
               @click="login"
               >Ingresar</v-btn
             >
@@ -175,5 +173,56 @@ export default {
 ::v-deep input:-webkit-autofill {
   -webkit-text-fill-color: #1c2340;
   transition: background-color 9999s ease-out 0s;
+}
+
+.login-card {
+  border-radius: 18px !important;
+  overflow: hidden;
+}
+.login-card__body {
+  padding: 24px 20px 4px !important;
+}
+.login-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 4px 20px 24px !important;
+}
+.login-card__forgot {
+  font-size: 14px;
+  font-weight: 600;
+}
+.login-card__submit {
+  min-width: 140px !important;
+}
+
+@media (max-width: 600px) {
+  .login-page {
+    align-items: flex-start;
+    padding: 16px 12px 32px;
+  }
+  .login-card__head ::v-deep .v-toolbar__title {
+    font-size: 1.15rem;
+  }
+  .login-card__body {
+    padding: 20px 16px 0 !important;
+  }
+  /* En el celular: botón a todo el ancho y el enlace debajo, centrado */
+  .login-card__actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+    padding: 0 16px 20px !important;
+  }
+  .login-card__submit {
+    width: 100%;
+    margin: 0 !important;
+    height: 44px !important;
+  }
+  .login-card__forgot {
+    text-align: center;
+    padding: 4px 0;
+  }
 }
 </style>

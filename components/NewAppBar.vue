@@ -1,11 +1,15 @@
 <template>
   <v-app-bar app fixed flat color="primary" dark max-width="100%">
-    <v-app-bar-nav-icon class="hidden-md-and-up" @click="toggleDrawer" />
-    <v-container class="mx-auto py-0">
+    <v-app-bar-nav-icon
+      class="hidden-md-and-up"
+      aria-label="Abrir menú"
+      @click="toggleDrawer"
+    />
+    <v-container class="mx-auto py-0 px-1 px-md-4">
       <v-row class="d-flex align-center ma-0">
-        <v-row class="d-flex align-center ma-0">
-          <NuxtLink to="/">
-            <img width="148px" class="d-block" src="/megashop-logo.png" />
+        <v-row class="d-flex align-center flex-nowrap ma-0">
+          <NuxtLink to="/" class="brand-link">
+            <img class="brand-logo" src="/megashop-logo.png" alt="Megashop" />
           </NuxtLink>
 
           <v-spacer></v-spacer>
@@ -13,7 +17,6 @@
           <v-btn
             v-for="(link, i) in links"
             :key="i"
-            v-bind="link"
             class="hidden-sm-and-down text-capitalize mx-1"
             text
             nuxt
@@ -21,210 +24,39 @@
           >
             {{ link.text }}
           </v-btn>
-          <v-btn
-            v-if="!$auth.loggedIn"
-            max-width="10%"
-            class="text-capitalize blue-grey mr-2 ml-4"
-            @click="loadProvinces()"
-          >
-            Registro
-          </v-btn>
 
-          <v-btn v-if="!$auth.loggedIn" text nuxt to="/cart">
-            <div v-if="productsCart.length">
-              <v-badge
-                v-if="productsCart.length"
-                :content="productsCart.length"
-                color="green"
-                overlap
-              >
-                <v-icon color="white"> mdi-cart </v-icon>
-              </v-badge>
-            </div>
-            <div v-else>
-              <v-icon color="white"> mdi-cart </v-icon>
-            </div>
-          </v-btn>
-
-          <div v-else>
-            <div v-if="$auth.user.role === 'admin'">
-              <v-btn nuxt to="/admin" class="text-capitalize blue-grey"
-                >Administración</v-btn
-              >
-            </div>
-            <div v-if="$auth.user.role === 'cliente'">
-              <v-btn nuxt to="/client" class="text-capitalize blue-grey"
-                >Mi perfil</v-btn
-              >
-              <v-list-item-avatar>
-                <div v-if="$auth.user.imageProfile">
-                  <v-img
-                    height="48"
-                    width="48"
-                    :src="userProfile.imageProfile"
-                  />
-                </div>
-                <div v-else>
-                  <v-img
-                    height="48"
-                    width="48"
-                    contain
-                    src="https://cdn.pixabay.com/photo/2020/07/01/12/58/icon-5359553_1280.png"
-                  />
-                </div>
-              </v-list-item-avatar>
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
-                  <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
-                    color="green"
-                    overlap
-                  >
-                    <v-icon color="white"> mdi-cart </v-icon>
-                  </v-badge>
-                </div>
-                <div v-else>
-                  <v-icon color="white"> mdi-cart </v-icon>
-                </div>
-              </v-btn>
-            </div>
-
-            <div v-if="$auth.user.role === 'aliado'">
-              <v-btn nuxt to="/allies" class="text-capitalize blue-grey"
-                >Mi Perfil</v-btn
-              >
-              <v-list-item-avatar>
-                <div v-if="$auth.user.imageProfile">
-                  <v-img
-                    height="48"
-                    width="48"
-                    :src="userProfile.imageProfile"
-                  />
-                </div>
-                <div v-else>
-                  <v-img
-                    height="48"
-                    width="48"
-                    contain
-                    src="https://cdn.pixabay.com/photo/2020/07/01/12/58/icon-5359553_1280.png"
-                  />
-                </div>
-              </v-list-item-avatar>
-            </div>
-            <div v-if="$auth.user.role === 'vip'">
-              <v-btn nuxt to="/vip" class="text-capitalize blue-grey"
-                >Mi Perfil</v-btn
-              >
-              <v-list-item-avatar>
-                <div v-if="$auth.user.imageProfile">
-                  <v-img
-                    height="48"
-                    width="48"
-                    :src="userProfile.imageProfile"
-                  />
-                </div>
-                <div v-else>
-                  <v-img
-                    height="48"
-                    width="48"
-                    contain
-                    src="https://cdn.pixabay.com/photo/2020/07/01/12/58/icon-5359553_1280.png"
-                  />
-                </div>
-              </v-list-item-avatar>
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
-                  <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
-                    color="green"
-                    overlap
-                  >
-                    <v-icon color="white"> mdi-cart </v-icon>
-                  </v-badge>
-                </div>
-                <div v-else>
-                  <v-icon color="white"> mdi-cart </v-icon>
-                </div>
-              </v-btn>
-            </div>
-            <div v-if="$auth.user.role === 'distribuidor'">
-              <v-btn nuxt to="/distribuidor" class="text-capitalize blue-grey"
-                >Mi Perfil</v-btn
-              >
-
-              <v-list-item-avatar>
-                <div v-if="$auth.user.imageProfile">
-                  <v-img
-                    height="48"
-                    width="48"
-                    :src="userProfile.imageProfile"
-                  />
-                </div>
-                <div v-else>
-                  <v-img
-                    height="48"
-                    width="48"
-                    contain
-                    src="https://cdn.pixabay.com/photo/2020/07/01/12/58/icon-5359553_1280.png"
-                  />
-                </div>
-              </v-list-item-avatar>
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
-                  <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
-                    color="green"
-                    overlap
-                  >
-                    <v-icon color="white"> mdi-cart </v-icon>
-                  </v-badge>
-                </div>
-                <div v-else>
-                  <v-icon color="white"> mdi-cart </v-icon>
-                </div>
-              </v-btn>
-            </div>
-            <div v-if="$auth.user.role === 'networking'">
-              <v-btn nuxt to="/networking" class="text-capitalize blue-grey"
-                >Mi Perfil</v-btn
-              >
-              <v-list-item-avatar>
-                <div v-if="$auth.user.imageProfile">
-                  <v-img
-                    height="48"
-                    width="48"
-                    :src="userProfile.imageProfile"
-                  />
-                </div>
-                <div v-else>
-                  <v-img
-                    height="48"
-                    width="48"
-                    contain
-                    src="https://cdn.pixabay.com/photo/2020/07/01/12/58/icon-5359553_1280.png"
-                  />
-                </div>
-              </v-list-item-avatar>
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
-                  <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
-                    color="green"
-                    overlap
-                  >
-                    <v-icon color="white"> mdi-cart </v-icon>
-                  </v-badge>
-                </div>
-                <div v-else>
-                  <v-icon color="white"> mdi-cart </v-icon>
-                </div>
-              </v-btn>
-            </div>
+          <!-- Acceso y registro: en el celular están en el menú lateral -->
+          <div v-if="!$auth.loggedIn" class="d-none d-md-flex">
+            <v-btn nuxt to="/auth/login" class="text-capitalize blue-grey ml-2"
+              >Acceder</v-btn
+            >
+            <v-btn
+              class="text-capitalize blue-grey ml-2"
+              @click="loadProvinces()"
+            >
+              Registro
+            </v-btn>
           </div>
+          <div v-else-if="profileRoute" class="d-none d-md-flex">
+            <v-btn
+              nuxt
+              :to="profileRoute.to"
+              class="text-capitalize blue-grey ml-2"
+              >{{ profileRoute.text }}</v-btn
+            >
+          </div>
+
+          <v-btn text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
+            <v-badge
+              v-if="productsCart.length"
+              :content="productsCart.length"
+              color="green"
+              overlap
+            >
+              <v-icon color="white">mdi-cart</v-icon>
+            </v-badge>
+            <v-icon v-else color="white">mdi-cart</v-icon>
+          </v-btn>
         </v-row>
         <div>
           <v-row justify="center">
@@ -449,6 +281,22 @@ export default {
 
   computed: {
     ...mapGetters({ productsCart: 'getProductCart' }),
+    profileRoute() {
+      const role = this.$auth.user && this.$auth.user.role
+      const routes = {
+        administrador: '/admin',
+        cliente: '/client',
+        aliado: '/allies',
+        vip: '/vip',
+        distribuidor: '/distribuidor',
+        networking: '/networking',
+      }
+      if (!routes[role]) return null
+      return {
+        to: routes[role],
+        text: role === 'administrador' ? 'Administración' : 'Mi perfil',
+      }
+    },
     userProfile() {
       this.$store.dispatch('userProfile')
       const usuario = this.$store.getters.getImageProfile
@@ -520,4 +368,22 @@ export default {
   },
 }
 </script>
-<style scoped></style>
+<style scoped>
+.brand-link {
+  display: block;
+  line-height: 0;
+}
+.brand-logo {
+  display: block;
+  width: 148px;
+}
+@media (max-width: 600px) {
+  .brand-logo {
+    width: 130px;
+  }
+  .cart-btn.v-btn {
+    min-width: 48px !important;
+    padding: 0 12px !important;
+  }
+}
+</style>
