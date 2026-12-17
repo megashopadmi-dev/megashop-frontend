@@ -677,6 +677,26 @@ export default {
   .home-perk__text {
     display: none;
   }
+  /* Beneficios: más compactos para que el texto no toque el borde */
+  .home-perks {
+    gap: 8px;
+    padding: 12px;
+  }
+  .home-perk {
+    gap: 10px;
+    padding: 4px;
+    min-width: 0;
+  }
+  .home-perk__icon {
+    width: 38px;
+    height: 38px;
+    border-radius: 12px;
+  }
+  .home-perk__title {
+    font-size: 0.8rem;
+    line-height: 1.3;
+    overflow-wrap: anywhere;
+  }
   .home-grid {
     margin: 0 -6px;
   }

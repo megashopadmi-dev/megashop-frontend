@@ -65,7 +65,7 @@
           </div>
 
           <!-- User not loggin-->
-          <v-btn v-if="!$auth.loggedIn" class="" text nuxt to="/cart">
+          <v-btn v-if="!$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
             <div v-if="productsCart.length">
               <v-badge
                 v-if="productsCart.length"
@@ -84,10 +84,10 @@
           <div v-else class="d-flex align-center">
             <!-- Role Admin-->
             <div v-if="$auth.user.role === 'administrador'" class="d-flex">
-              <v-btn nuxt to="/admin" class="text-capitalize blue-grey"
+              <v-btn nuxt to="/admin" class="hidden-sm-and-down text-capitalize blue-grey"
                 >Administración
               </v-btn>
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
+              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
                 <div v-if="productsCart.length">
                   <v-badge
                     v-if="productsCart.length"
@@ -105,7 +105,7 @@
             </div>
             <!-- Role Client-->
             <div v-if="$auth.user.role === 'cliente'" class="d-flex">
-              <v-btn nuxt to="/client" class="text-capitalize blue-grey mr-2"
+              <v-btn nuxt to="/client" class="hidden-sm-and-down text-capitalize blue-grey mr-2"
                 >Mi perfil</v-btn
               >
               <!--  <v-list-item-avatar>
@@ -125,7 +125,7 @@
                   />
                 </div>
               </v-list-item-avatar> -->
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
+              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
                 <div v-if="productsCart.length">
                   <v-badge
                     v-if="productsCart.length"
@@ -144,18 +144,18 @@
 
             <!-- Role Aliado-->
             <div v-if="$auth.user.role === 'aliado'" class="d-flex">
-              <v-btn nuxt to="/allies" class="text-capitalize blue-grey mr-2"
+              <v-btn nuxt to="/allies" class="hidden-sm-and-down text-capitalize blue-grey mr-2"
                 >Mi Perfil</v-btn
               >
             </div>
 
             <!-- Role Vip-->
             <div v-if="$auth.user.role === 'vip'" class="d-flex">
-              <v-btn nuxt to="/vip" class="text-capitalize blue-grey mr-2"
+              <v-btn nuxt to="/vip" class="hidden-sm-and-down text-capitalize blue-grey mr-2"
                 >Mi Perfil</v-btn
               >
 
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
+              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
                 <div v-if="productsCart.length">
                   <v-badge
                     v-if="productsCart.length"
@@ -177,11 +177,11 @@
               <v-btn
                 nuxt
                 to="/distribuidor"
-                class="text-capitalize blue-grey mr-2"
+                class="hidden-sm-and-down text-capitalize blue-grey mr-2"
                 >Mi Perfil</v-btn
               >
 
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
+              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
                 <div v-if="productsCart.length">
                   <v-badge
                     v-if="productsCart.length"
@@ -203,11 +203,11 @@
               <v-btn
                 nuxt
                 to="/networking"
-                class="text-capitalize blue-grey mr-2"
+                class="hidden-sm-and-down text-capitalize blue-grey mr-2"
                 >Mi Perfil</v-btn
               >
 
-              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
+              <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
                 <div v-if="productsCart.length">
                   <v-badge
                     v-if="productsCart.length"
@@ -226,7 +226,7 @@
             <!-- Cerrar sesión: disponible para cualquier rol -->
             <v-btn
               text
-              class="text-capitalize ml-1"
+              class="hidden-sm-and-down text-capitalize ml-1"
               aria-label="Cerrar sesión"
               title="Cerrar sesión"
               @click="logout"
@@ -630,6 +630,14 @@ export default {
     min-width: 140px;
   }
 }
+/* Celular: carrito compacto para que siempre quepa completo */
+@media (max-width: 959px) {
+  .cart-btn.v-btn {
+    min-width: 44px !important;
+    padding: 0 10px !important;
+  }
+}
+
 .search-field >>> input,
 .search-field >>> input::placeholder,
 .search-field >>> .v-icon {
