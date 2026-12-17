@@ -400,6 +400,7 @@
 
 <script>
 import { optimizeImage } from '../../../../utils/cloudinary'
+import { PROMOTION_STATUS, promotionStatus } from '../../../../utils/promotion'
 
 export default {
   layout: 'dashboard',
@@ -493,11 +494,8 @@ export default {
       return this.day(this.promotion.timeFinish)
     },
     status() {
-      const today = this.$dayjs().startOf('day')
-      if (!this.promotion.state) return { key: 'off', text: 'Deshabilitada' }
-      if (this.start && today.isBefore(this.start)) return { key: 'scheduled', text: 'Programada' }
-      if (this.end && today.isAfter(this.end)) return { key: 'expired', text: 'Vencida' }
-      return { key: 'active', text: 'Activa' }
+      const key = promotionStatus(this.promotion, this.$dayjs().format('YYYY-MM-DD'))
+      return { key, text: PROMOTION_STATUS[key] }
     },
     durationText() {
       if (!this.start || !this.end) return '—'
