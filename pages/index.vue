@@ -2,15 +2,18 @@
   <div class="home">
     <!-- Hero -->
     <section v-if="banners.length" class="home-hero">
-      <v-container class="pt-6 pb-2">
-        <div class="home-hero__frame">
+      <v-container class="pt-3 pt-sm-6 pb-1 pb-sm-2">
+        <div
+          class="home-hero__frame"
+          :style="heroRatio ? { '--hero-ratio': heroRatio } : null"
+        >
           <v-carousel
             cycle
             interval="5000"
             height="420"
             hide-delimiter-background
             :hide-delimiters="banners.length < 2"
-            delimiter-icon="mdi-minus"
+            delimiter-icon="mdi-circle"
             :show-arrows="banners.length > 1"
             show-arrows-on-hover
           >
@@ -275,6 +278,9 @@ export default {
       searchId: 0,
       pagination: {},
       dialogPoster: false,
+      // Proporción (ancho / alto) del banner más alto: en el celular el
+      // carrusel toma esa forma para que el banner llene el recuadro
+      heroRatio: null,
       nextPage: 0,
       perks: [
         {
@@ -341,6 +347,7 @@ export default {
     },
   },
   mounted() {
+    this.measureBanners()
     this.$root.$on('home:scroll-to-results', this.scrollToResults)
     // Si se llegó con ?q= desde otra página, mostrar los resultados
     // (después de que Nuxt restablezca el scroll al cambiar de página)
@@ -353,6 +360,20 @@ export default {
 
   methods: {
     optimizeImage,
+    measureBanners() {
+      const ratios = []
+      const list = this.banners.filter((b) => b && b.image)
+      list.forEach((b) => {
+        const img = new Image()
+        img.onload = () => {
+          if (img.naturalWidth && img.naturalHeight) {
+            ratios.push(img.naturalWidth / img.naturalHeight)
+            this.heroRatio = Math.min(...ratios).toFixed(3)
+          }
+        }
+        img.src = optimizeImage(b.image, 200)
+      })
+    },
     // Busca (o vuelve al listado normal) cuando cambia ?q= en la URL.
     // Solo se aplica la respuesta de la última búsqueda pedida.
     async runSearch(q, scroll) {
@@ -482,12 +503,33 @@ export default {
 @media (max-width: 600px) {
   .home-hero ::v-deep .v-carousel,
   .home-hero ::v-deep .v-carousel__item {
-    height: 220px !important;
+    /* Alto según la forma real del banner (ancho del recuadro / proporción) */
+    height: clamp(
+      120px,
+      calc((100vw - 24px) / var(--hero-ratio, 1.6)),
+      260px
+    ) !important;
   }
 }
 
+.home-hero ::v-deep .v-carousel__controls {
+  height: 32px;
+}
 .home-hero ::v-deep .v-carousel__controls .v-btn {
   color: #fff !important;
+  width: 20px;
+  height: 20px;
+  margin: 0 2px !important;
+}
+.home-hero ::v-deep .v-carousel__controls .v-btn .v-icon {
+  font-size: 9px !important;
+  opacity: 0.55;
+}
+.home-hero ::v-deep .v-carousel__controls .v-btn--active .v-icon {
+  opacity: 1;
+}
+.home-hero ::v-deep .v-carousel__controls .v-btn::before {
+  display: none;
 }
 
 /* Beneficios */
@@ -628,6 +670,9 @@ export default {
 @media (max-width: 600px) {
   .home-hero__frame {
     border-radius: 16px;
+  }
+  .home-hero ::v-deep .v-carousel__controls {
+    height: 24px;
   }
   .home-perk__text {
     display: none;

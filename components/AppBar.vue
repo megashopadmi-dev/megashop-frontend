@@ -1,6 +1,10 @@
 <template>
   <v-app-bar app fixed flat color="primary" dark max-width="100%">
-    <v-app-bar-nav-icon class="hidden-md-and-up" @click="toggleDrawer" />
+    <v-app-bar-nav-icon
+      class="hidden-md-and-up"
+      aria-label="Abrir menú"
+      @click="toggleDrawer"
+    />
     <v-container class="mx-auto py-0 px-4" fluid>
       <v-row class="d-flex align-center">
         <v-row class="d-flex flex-row align-center flex-nowrap">
@@ -10,7 +14,7 @@
 
           <v-text-field
             v-model="search"
-            class="search-field mx-4 mx-md-3 mx-lg-10"
+            class="search-field mx-2 mx-sm-4 mx-md-3 mx-lg-10"
             prepend-inner-icon="mdi-magnify"
             placeholder="Buscar producto"
             aria-label="Buscar producto"
@@ -477,8 +481,14 @@ export default {
     },
   },
 
+  mounted() {
+    // El menú lateral (móvil) abre el formulario de registro de la cabecera
+    this.$root.$on('app:open-register', this.loadProvinces)
+  },
+
   beforeDestroy() {
     clearTimeout(this.searchTimer)
+    this.$root.$off('app:open-register', this.loadProvinces)
   },
 
   methods: {

@@ -456,6 +456,15 @@ export default {
     },
   },
 
+  mounted() {
+    // El menú lateral (móvil) abre el formulario de registro de la cabecera
+    this.$root.$on('app:open-register', this.loadProvinces)
+  },
+
+  beforeDestroy() {
+    this.$root.$off('app:open-register', this.loadProvinces)
+  },
+
   methods: {
      loadProvinces() {
       this.dialog = true
