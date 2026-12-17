@@ -117,8 +117,43 @@
                             class="text-capitalize"
                             dense
                             :rules="[(v) => !!v || 'Seleccione un rol']"
+                            @change="onRoleChange"
                           ></v-select>
                         </v-col>
+                        <template v-if="isAliado">
+                          <v-col class="d-flex mt-n6" cols="12" sm="6">
+                            <v-select
+                              v-model="formUser.category"
+                              :items="allyCategories"
+                              item-text="name"
+                              item-value="_id"
+                              :rules="[(v) => !!v || 'Seleccione la categoría del aliado']"
+                              :loading="loadingCategories"
+                              :no-data-text="
+                                loadingCategories
+                                  ? 'Cargando categorías...'
+                                  : 'No hay categorías de aliados. Créelas primero.'
+                              "
+                              :menu-props="{ offsetY: true, maxHeight: 320 }"
+                              prepend-inner-icon="mdi-shape-outline"
+                              label="Categoría del aliado"
+                              outlined
+                              dense
+                              required
+                            ></v-select>
+                          </v-col>
+                          <v-col class="d-flex mt-n6" cols="12" sm="6">
+                            <v-text-field
+                              v-model="formUser.businessName"
+                              label="Nombre del negocio (opcional)"
+                              hint="Si se deja vacío se usa el nombre y apellido"
+                              prepend-inner-icon="mdi-storefront-outline"
+                              outlined
+                              dense
+                              maxlength="80"
+                            ></v-text-field>
+                          </v-col>
+                        </template>
                         <v-col class="d-flex mt-n6" cols="12" sm="6">
                          <v-text-field
                             v-model="formUser.province"
@@ -126,8 +161,8 @@
                             outlined
                             required
                             dense
-                            maxlength="10"
-                            counter
+                            maxlength="40"
+                            :rules="[(v) => !!(v && v.trim()) || 'Ingrese la provincia']"
                           ></v-text-field>
                         </v-col>
 
@@ -138,8 +173,8 @@
                             outlined
                             required
                             dense
-                            maxlength="10"
-                            counter
+                            maxlength="40"
+                            :rules="[(v) => !!(v && v.trim()) || 'Ingrese la ciudad']"
                           ></v-text-field>
                         </v-col>
                       </v-row>
@@ -300,7 +335,11 @@ export default {
         password: '',
         confirmPassword: '',
         role: '',
+        category: '',
+        businessName: '',
       },
+      allyCategories: [],
+      loadingCategories: false,
       provinces: [],
       citys: [],
       listCities: ['Loja ', 'Cuenca'],
@@ -309,6 +348,9 @@ export default {
   },
 
   computed: {
+    isAliado() {
+      return this.formUser.role === 'aliado'
+    },
     formTitle() {
       return this.editedIndex === -1 ? 'Nuevo Usuario' : 'Editar Usuario'
     },
@@ -325,6 +367,23 @@ export default {
       this.dialog = true
      
       this.provinces = []
+    },
+
+    onRoleChange(role) {
+      if (role === 'aliado') this.loadAllyCategories()
+      else this.formUser.category = ''
+    },
+    async loadAllyCategories() {
+      if (this.allyCategories.length || this.loadingCategories) return
+      this.loadingCategories = true
+      try {
+        const res = await this.$axios.$get('/categoryAllies/getAll')
+        this.allyCategories = (res && res.data) || []
+      } catch (error) {
+        this.allyCategories = []
+      } finally {
+        this.loadingCategories = false
+      }
     },
 
      loadCity() {
@@ -390,39 +449,49 @@ export default {
       this.formUser.password = ''
       this.formUser.confirmPassword = ''
       this.formUser.province = ''
+      this.formUser.category = ''
+      this.formUser.businessName = ''
+      this.$refs.form && this.$refs.form.resetValidation()
     },
     async newUser() {
       if (this.$refs.form.validate()) {
         try {
           this.loading = true
           const userNew = {
-            name: this.formUser.name,
-            lastName: this.formUser.lastName,
-            email: this.formUser.email,
+            name: this.formUser.name.trim(),
+            lastName: this.formUser.lastName.trim(),
+            email: this.formUser.email.trim().toLowerCase(),
             password: this.formUser.password,
             phone: `+593${this.formUser.phone}`,
             cedula: this.formUser.cedula,
-            province: this.formUser.province,
-            city: this.formUser.city,
+            province: this.formUser.province.trim(),
+            city: this.formUser.city.trim(),
             role: this.formUser.role,
           }
+          if (this.isAliado) {
+            userNew.category = this.formUser.category
+            userNew.businessName = this.formUser.businessName.trim()
+          }
 
-          await this.$axios.$post('/user/createUser/', userNew)
-          this.$swal({
-            icon: 'success',
-            title: 'Usuario Agregado',
-            text: 'el usuario se agrego correctamente',
-          })
+          const res = await this.$axios.$post('/user/createUser/', userNew)
           this.loading = false
           this.close()
-          this.getUsers()
+          this.$swal({
+            icon: res && res.emailSent === false ? 'warning' : 'success',
+            title: 'Usuario agregado',
+            text: (res && res.message) || 'El usuario se agregó correctamente',
+          })
+          this.getUser()
         } catch (error) {
           this.loading = false
-
+          const data = error.response && error.response.data
           this.$swal({
             icon: 'error',
             title: 'Error al agregar usuario',
-            text: ` ${error.response.data.message}`,
+            text:
+              (data && data.message) ||
+              (data && data.errors && data.errors[0] && data.errors[0].msg) ||
+              'Ocurrió un error inesperado. Inténtelo de nuevo.',
           })
         }
       }
