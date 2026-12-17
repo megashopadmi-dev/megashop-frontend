@@ -67,7 +67,7 @@
     </v-container>
 
     <!-- Productos -->
-    <v-container class="py-6">
+    <v-container ref="results" class="py-6 home-results">
       <div class="home-section-head">
         <div>
           <span class="home-eyebrow">{{
@@ -77,9 +77,23 @@
             <template v-if="aux">“{{ search }}”</template>
             <template v-else>Productos destacados</template>
           </h2>
+          <p v-if="aux && !searching" class="home-results__count">
+            {{ resultsText }}
+          </p>
         </div>
         <v-btn
-          v-if="!aux"
+          v-if="aux"
+          text
+          rounded
+          color="primary"
+          class="text-none font-weight-bold"
+          @click="clearSearch"
+        >
+          <v-icon left small>mdi-close</v-icon>
+          Limpiar búsqueda
+        </v-btn>
+        <v-btn
+          v-else
           text
           rounded
           color="primary"
@@ -92,7 +106,12 @@
         </v-btn>
       </div>
 
-      <v-row v-if="productComponent && products.length" class="home-grid">
+      <div v-if="searching" class="home-searching">
+        <v-progress-circular indeterminate color="primary" size="32" />
+        <span>Buscando productos…</span>
+      </div>
+
+      <v-row v-else-if="productComponent && products.length" class="home-grid">
         <v-col
           v-for="product in products"
           :key="product._id"
@@ -109,18 +128,35 @@
       </v-row>
 
       <div v-else class="home-empty">
-        <v-icon size="48" color="grey lighten-1">mdi-package-variant</v-icon>
+        <v-icon size="48" color="grey lighten-1">{{
+          aux ? 'mdi-magnify-remove-outline' : 'mdi-package-variant'
+        }}</v-icon>
         <p class="mt-3 mb-0">
           {{
-            aux
+            searchError
+              ? 'No pudimos buscar en este momento. Inténtalo de nuevo.'
+              : aux
               ? 'No encontramos productos para tu búsqueda.'
               : 'Aún no hay productos disponibles.'
           }}
         </p>
+        <p v-if="aux && !searchError" class="home-empty__hint">
+          Revisa la ortografía o prueba con otra palabra, como la marca.
+        </p>
+        <v-btn
+          v-if="aux"
+          rounded
+          outlined
+          color="primary"
+          class="text-none mt-4"
+          @click="clearSearch"
+        >
+          Ver todos los productos
+        </v-btn>
       </div>
 
       <div
-        v-if="pagination.hasNextPage && aux === false"
+        v-if="!searching && pagination.hasNextPage"
         class="d-flex justify-center mt-8"
       >
         <v-btn
@@ -180,38 +216,51 @@ import Product from '../components/Product.vue'
 import ProductVip from '../components/ProductVip.vue'
 import ProductNetwork from '../components/ProductNetwork.vue'
 import { optimizeImage } from '../utils/cloudinary'
+
+const PAGE_SIZE = 16
+const MIN_SEARCH = 2
+
+function normalizeQuery(value) {
+  const v = Array.isArray(value) ? value[0] : value
+  return String(v || '').trim().replace(/\s+/g, ' ').slice(0, 60)
+}
+function searchUrl(q) {
+  return `/product/searchProduct/${encodeURIComponent(q)}`
+}
+function toPagination(page) {
+  return {
+    totalDocs: page.totalDocs || 0,
+    hasNextPage: !!page.hasNextPage,
+    hasPrevPage: !!page.hasPrevPage,
+    nextPage: page.nextPage || null,
+    page: page.page || 1,
+    pagingCounter: page.pagingCounter,
+    prevPage: page.prevPage || null,
+  }
+}
+
 export default {
   components: { Category },
-  async asyncData({ $axios, $auth }) {
-    try {
-      const categories = await $axios.$get(`/category/getAll`)
-      const products = await $axios.$get('/product/getAll', {
-        params: {
-          limit: 16,
-        },
-      })
-      const banners = await $axios.$get('/banner/getAll')
-      const pagination = {
-        hasNextPage: products.data.hasNextPage,
-        hasPrevPage: products.data.hasPrevPage,
-        nextPage: products.data.nextPage,
-        page: products.data.page,
-        pagingCounter: products.data.pagingCounter,
-        prevPage: products.data.prevPage,
-      }
-      return {
-        categories: categories.data,
-        products: products.data.products,
-        banners: banners.data,
-        pagination,
-      }
-    } catch (error) {
-      return {
-        categories: [],
-        products: [],
-        banners: [],
-        pagination: {},
-      }
+  async asyncData({ $axios, query }) {
+    const q = normalizeQuery(query.q)
+    const searching = q.length >= MIN_SEARCH
+    const [categories, products, banners] = await Promise.all([
+      $axios.$get(`/category/getAll`).catch(() => null),
+      $axios
+        .$get(searching ? searchUrl(q) : '/product/getAll', {
+          params: { limit: PAGE_SIZE },
+        })
+        .catch(() => null),
+      $axios.$get('/banner/getAll').catch(() => null),
+    ])
+    const page = (products && products.data) || {}
+    return {
+      categories: (categories && categories.data) || [],
+      banners: (banners && banners.data) || [],
+      products: page.products || [],
+      pagination: toPagination(page),
+      search: searching ? q : '',
+      aux: searching,
     }
   },
   data() {
@@ -221,6 +270,10 @@ export default {
       search: '',
       products: [],
       aux: false,
+      searching: false,
+      searchError: false,
+      searchId: 0,
+      pagination: {},
       dialogPoster: false,
       nextPage: 0,
       perks: [
@@ -262,6 +315,11 @@ export default {
     }
   },
   computed: {
+    resultsText() {
+      const n = this.pagination.totalDocs || this.products.length
+      if (!n) return ''
+      return n === 1 ? '1 producto encontrado' : `${n} productos encontrados`
+    },
     // Tarjeta de producto según el rol del usuario
     productComponent() {
       const user = this.$auth.user
@@ -277,91 +335,95 @@ export default {
       return null
     },
   },
+  watch: {
+    '$route.query.q'(value) {
+      this.runSearch(normalizeQuery(value), true)
+    },
+  },
   mounted() {
-    const thisInstance = this
-    this.$root.$on('searchProductAppBar', function () {
-      thisInstance.searchProduct()
-    })
+    this.$root.$on('home:scroll-to-results', this.scrollToResults)
+    // Si se llegó con ?q= desde otra página, mostrar los resultados
+    // (después de que Nuxt restablezca el scroll al cambiar de página)
+    if (this.aux) this.scrollTimer = setTimeout(this.scrollToResults, 450)
+  },
+  beforeDestroy() {
+    clearTimeout(this.scrollTimer)
+    this.$root.$off('home:scroll-to-results', this.scrollToResults)
   },
 
   methods: {
     optimizeImage,
-    async searchProduct() {
+    // Busca (o vuelve al listado normal) cuando cambia ?q= en la URL.
+    // Solo se aplica la respuesta de la última búsqueda pedida.
+    async runSearch(q, scroll) {
+      const searching = q.length >= MIN_SEARCH
+      if (searching === this.aux && q === this.search && !this.searchError) return
+      const id = ++this.searchId
+      this.searching = true
+      this.searchError = false
+      this.search = searching ? q : ''
+      this.aux = searching
+      if (scroll && searching) this.$nextTick(this.scrollToResults)
       try {
-        this.search = this.$store.getters.getSearchProduct
-
-        if (this.search.length >= 3) {
-          const dataQuery = await this.$axios.$get(
-            `/product/searchProduct/${this.search}`,
-            { limit: 20 }
-          )
-
-          const pagination = {
-            totalDocs: dataQuery.data.totalDocs,
-            limit: dataQuery.data.limit,
-            totalPages: dataQuery.data.totalPages,
-            page: dataQuery.data.page,
-            pagingCounter: dataQuery.data.pagingCounter,
-            hasPrevPage: dataQuery.data.hasPrevPage,
-            hasNextPage: dataQuery.data.hasNextPage,
-            nextPage: dataQuery.data.nextPage,
-            prevPage: dataQuery.data.prevPage,
-          }
-          this.aux = true
-          this.pagination = pagination
-
-          this.products = dataQuery.data.products
-        } else {
-          const products = await this.$axios.$get('/product/getAll', {
-            params: {
-              limit: 16,
-            },
-          })
-          const pagination = {
-            hasNextPage: products.data.hasNextPage,
-            hasPrevPage: products.data.hasPrevPage,
-            nextPage: products.data.nextPage,
-            page: products.data.page,
-            pagingCounter: products.data.pagingCounter,
-            prevPage: products.data.prevPage,
-          }
-          this.aux = false
-          this.products = products.data.products
-          this.pagination = pagination
-        }
+        const res = await this.$axios.$get(
+          searching ? searchUrl(q) : '/product/getAll',
+          { params: { limit: PAGE_SIZE } }
+        )
+        if (id !== this.searchId) return
+        const page = (res && res.data) || {}
+        this.products = page.products || []
+        this.pagination = toPagination(page)
       } catch (error) {
-        console.log(error)
+        if (id !== this.searchId) return
+        this.products = []
+        this.pagination = {}
+        this.searchError = true
+      } finally {
+        if (id === this.searchId) this.searching = false
       }
     },
 
+    clearSearch() {
+      const query = { ...this.$route.query }
+      delete query.q
+      this.$router.replace({ path: '/', query }).catch(() => {})
+    },
+
+    scrollToResults() {
+      const el = this.$refs.results && (this.$refs.results.$el || this.$refs.results)
+      if (!el || !el.getBoundingClientRect) return
+      // Deja espacio para la barra superior fija
+      const top = el.getBoundingClientRect().top + window.pageYOffset - 72
+      window.scrollTo({ top, behavior: 'smooth' })
+    },
+
     async loadMoreProducts() {
-      if (this.pagination.nextPage != null) {
-        this.loading = true
-        try {
-          const result = await this.$axios.$get('/product/getAll', {
-            params: {
-              limit: 16,
-              page: this.pagination.nextPage,
-            },
+      if (this.pagination.nextPage == null || this.loading) return
+      const id = this.searchId
+      this.loading = true
+      try {
+        const res = await this.$axios.$get(
+          this.aux ? searchUrl(this.search) : '/product/getAll',
+          { params: { limit: PAGE_SIZE, page: this.pagination.nextPage } }
+        )
+        if (id !== this.searchId) return
+        const page = (res && res.data) || {}
+        const seen = new Set(this.products.map((p) => p._id))
+        ;(page.products || []).forEach((p) => {
+          if (!seen.has(p._id)) this.products.push(p)
+        })
+        this.pagination = toPagination(page)
+      } catch (error) {
+        this.$swal &&
+          this.$swal({
+            icon: 'error',
+            title: 'No se pudieron cargar más productos',
+            text: 'Inténtalo de nuevo.',
+            timer: 2500,
+            showConfirmButton: false,
           })
-
-          this.pagination.hasNextPage = result.data.hasNextPage
-          this.pagination.hasPrevPage = result.data.hasPrevPage
-          this.pagination.nextPage = result.data.nextPage
-          this.pagination.page = result.data.page
-          this.pagination.pagingCounter = result.data.pagingCounter
-          this.pagination.prevPage = result.data.prevPage
-
-          result.data.products.forEach((product) => {
-            this.products.push(product)
-          })
-          this.loading = false
-        } catch (error) {
-          console.log('error', error)
-          this.loading = false
-        }
-      } else {
-        console.log('no more products')
+      } finally {
+        this.loading = false
       }
     },
     redrawMasonry() {
@@ -503,6 +565,28 @@ export default {
   border: 1px dashed #d8dde9;
   border-radius: 20px;
   background: #fff;
+}
+.home-empty__hint {
+  margin: 4px 0 0;
+  font-size: 0.85rem;
+}
+
+/* Resultados de búsqueda */
+.home-results {
+  scroll-margin-top: 72px;
+}
+.home-results__count {
+  margin: 4px 0 0;
+  color: #6b7490;
+  font-size: 0.9rem;
+}
+.home-searching {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 56px 16px;
+  color: #6b7490;
 }
 
 /* CTA */

@@ -13,6 +13,10 @@
             class="search-field mx-4 mx-md-3 mx-lg-10"
             prepend-inner-icon="mdi-magnify"
             placeholder="Buscar producto"
+            aria-label="Buscar producto"
+            enterkeyhint="search"
+            autocomplete="off"
+            maxlength="60"
             solo
             flat
             dense
@@ -21,8 +25,10 @@
             single-line
             hide-details
             background-color="rgba(255, 255, 255, 0.16)"
-            @keyup="searchProducts()"
-            @click:clear="clearSearch()"
+            @input="onSearchInput"
+            @keydown.enter.prevent="submitSearch"
+            @click:prepend-inner="submitSearch"
+            @click:clear="clearSearch"
           ></v-text-field>
 
           <v-btn
@@ -374,6 +380,7 @@ export default {
     return {
       provinceOptions: PROVINCES,
       search: '',
+      searchTimer: null,
       order: 0,
       dialog: false,
       loading: false,
@@ -449,11 +456,29 @@ export default {
 
   computed: {
     ...mapGetters({ productsCart: 'getProductCart' }),
+    routeQuery() {
+      if (this.$route.path !== '/') return ''
+      return String((this.$route.query && this.$route.query.q) || '')
+    },
     userProfile() {
       this.$store.dispatch('userProfile')
       const usuario = this.$store.getters.getImageProfile
       return usuario
     },
+  },
+
+  watch: {
+    // Mantiene la barra igual a la búsqueda de la URL (atrás/adelante, enlaces)
+    routeQuery: {
+      immediate: true,
+      handler(q) {
+        if (q.trim() !== String(this.search || '').trim()) this.search = q
+      },
+    },
+  },
+
+  beforeDestroy() {
+    clearTimeout(this.searchTimer)
   },
 
   methods: {
@@ -488,13 +513,37 @@ export default {
     loadCity() {
       this.citys = []
     },
-    searchProducts() {
-      this.$store.dispatch('searchProducts', this.search || '')
-      this.$root.$emit('searchProductAppBar')
+    // La búsqueda vive en la URL (/?q=...): la página de inicio la lee y
+    // muestra los resultados, así funciona desde cualquier página.
+    onSearchInput() {
+      clearTimeout(this.searchTimer)
+      // En el inicio se busca mientras se escribe; en otras páginas, con Enter
+      if (this.$route.path !== '/') return
+      this.searchTimer = setTimeout(() => this.applySearch(false), 350)
+    },
+    submitSearch() {
+      clearTimeout(this.searchTimer)
+      this.applySearch(true)
+      // Cierra el teclado en el celular
+      if (document.activeElement) document.activeElement.blur()
     },
     clearSearch() {
+      clearTimeout(this.searchTimer)
       this.search = ''
-      this.searchProducts()
+      if (this.$route.path === '/') this.applySearch(false)
+    },
+    applySearch(fromEnter) {
+      const q = String(this.search || '').trim().replace(/\s+/g, ' ')
+      const query = q ? { q } : {}
+      if (this.$route.path !== '/') {
+        if (fromEnter && q) this.$router.push({ path: '/', query })
+        return
+      }
+      if (q === this.routeQuery) {
+        if (fromEnter) this.$root.$emit('home:scroll-to-results')
+        return
+      }
+      this.$router.replace({ path: '/', query }).catch(() => {})
     },
 
     async newUser() {
