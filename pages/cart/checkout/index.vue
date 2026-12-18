@@ -1,346 +1,350 @@
 <template>
   <div class="co">
-    <v-container class="pt-6 pb-12">
-      <!-- Migas de pan -->
-      <nav class="co-crumbs">
-        <button type="button" class="co-back" aria-label="Volver al carrito" @click="$router.push('/cart')">
-          <v-icon small>mdi-arrow-left</v-icon>
-        </button>
-        <NuxtLink to="/">Inicio</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <NuxtLink to="/cart">Carrito</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <span class="co-crumbs__current">Datos de envío</span>
-      </nav>
+    <!-- El carrito vive en localStorage: se pinta solo en el navegador
+         para que el HTML del servidor no choque al hidratar. -->
+    <client-only>
+      <v-container class="pt-6 pb-12">
+        <!-- Migas de pan -->
+        <nav class="co-crumbs">
+          <button type="button" class="co-back" aria-label="Volver al carrito" @click="$router.push('/cart')">
+            <v-icon small>mdi-arrow-left</v-icon>
+          </button>
+          <NuxtLink to="/">Inicio</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <NuxtLink to="/cart">Carrito</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <span class="co-crumbs__current">Datos de envío</span>
+        </nav>
 
-      <header class="co-head">
+        <header class="co-head">
+          <div>
+            <span class="co-eyebrow">Finalizar compra</span>
+            <h1 class="co-title">Datos de envío y pago</h1>
+          </div>
+          <!-- Pasos -->
+          <ol class="co-steps">
+            <li class="is-done">
+              <span><v-icon x-small color="white">mdi-check</v-icon></span>
+              Carrito
+            </li>
+            <li class="is-active"><span>2</span> Envío y pago</li>
+            <li><span>3</span> Confirmar</li>
+          </ol>
+        </header>
+
+        <!-- Carrito vacío -->
+        <div v-if="!products.length" class="co-empty">
+          <div class="co-empty__icon">
+            <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
+          </div>
+          <h2>Tu carrito está vacío</h2>
+          <p>Agrega productos antes de continuar con el pago.</p>
+          <v-btn
+            x-large
+            rounded
+            depressed
+            color="primary"
+            class="co-cta text-none font-weight-bold"
+            nuxt
+            to="/"
+          >
+            <v-icon left>mdi-storefront-outline</v-icon>
+            Ver productos
+          </v-btn>
+        </div>
+
+        <v-row v-else>
+          <v-col cols="12" md="7" lg="8">
+            <!-- Aviso de sesión -->
+            <div v-if="!$auth.loggedIn" class="co-login">
+              <v-icon color="primary">mdi-account-circle-outline</v-icon>
+              <div class="flex-grow-1">
+                <b>¿Ya tienes cuenta en Megashop?</b>
+                Inicia sesión para registrar tu pedido.
+              </div>
+              <v-btn
+                rounded
+                depressed
+                color="primary"
+                class="text-none font-weight-bold"
+                nuxt
+                to="/auth/login"
+                >Iniciar sesión</v-btn
+              >
+            </div>
+
+            <v-form ref="form" v-model="valid" lazy-validation>
+              <!-- Datos personales -->
+              <section class="co-card">
+                <h2 class="co-card__title">
+                  <span class="co-card__num">1</span> Tus datos
+                </h2>
+                <v-row dense>
+                  <v-col cols="12">
+                    <v-text-field
+                      v-model="form.cedula"
+                      label="Cédula o RUC"
+                      :rules="cedulaRules"
+                      inputmode="numeric"
+                      maxlength="13"
+                      prepend-inner-icon="mdi-card-account-details-outline"
+                      hint="10 dígitos (cédula) o 13 dígitos (RUC)"
+                      outlined
+                      dense
+                      @input="form.cedula = onlyDigits($event)"
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.name"
+                      label="Nombres"
+                      :rules="nameRules"
+                      maxlength="50"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.lastName"
+                      label="Apellidos"
+                      :rules="lastNameRules"
+                      maxlength="50"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                </v-row>
+              </section>
+
+              <!-- Dirección -->
+              <section class="co-card">
+                <h2 class="co-card__title">
+                  <span class="co-card__num">2</span> Dirección de entrega
+                </h2>
+                <v-row dense>
+                  <v-col cols="12" sm="6">
+                    <v-combobox
+                      v-model="province"
+                      :items="provinces"
+                      label="Provincia"
+                      :rules="[(v) => !!v || 'Ingrese una provincia']"
+                      prepend-inner-icon="mdi-map-outline"
+                      :menu-props="{ offsetY: true, maxHeight: 300 }"
+                      outlined
+                      dense
+                    ></v-combobox>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="city"
+                      label="Ciudad"
+                      :rules="[(v) => !!v || 'Ingrese una ciudad']"
+                      prepend-inner-icon="mdi-city-variant-outline"
+                      maxlength="60"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.main_street"
+                      label="Calle principal"
+                      :rules="addressRules('la calle principal')"
+                      maxlength="100"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.secondary_street"
+                      label="Calle secundaria"
+                      :rules="addressRules('la calle secundaria')"
+                      maxlength="100"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.sector_or_barrio"
+                      label="Sector / Barrio"
+                      :rules="addressRules('el sector o barrio')"
+                      maxlength="100"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                  <v-col cols="12" sm="6">
+                    <v-text-field
+                      v-model="form.house_number_or_reference"
+                      label="N.º de casa / Referencia"
+                      :rules="addressRules('el número de casa o una referencia')"
+                      maxlength="100"
+                      outlined
+                      dense
+                    ></v-text-field>
+                  </v-col>
+                </v-row>
+              </section>
+            </v-form>
+
+            <!-- Envío -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num">3</span> Método de envío
+              </h2>
+              <div class="co-options" role="radiogroup" aria-label="Método de envío">
+                <button
+                  v-for="opt in shippingOptions"
+                  :key="opt.type"
+                  type="button"
+                  role="radio"
+                  :aria-checked="shipping === opt.type"
+                  class="co-option"
+                  :class="{ 'is-selected': shipping === opt.type }"
+                  @click="shipping = opt.type"
+                >
+                  <span class="co-option__icon">
+                    <v-icon :color="shipping === opt.type ? 'primary' : '#6b7490'">{{ opt.icon }}</v-icon>
+                  </span>
+                  <span class="co-option__text">
+                    <b>{{ opt.label }}</b>
+                    <small>{{ opt.detail }}</small>
+                  </span>
+                  <span class="co-option__price">{{
+                    opt.cost ? `$${money(opt.cost)}` : 'Gratis'
+                  }}</span>
+                </button>
+              </div>
+            </section>
+
+            <!-- Pago -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num">4</span> Método de pago
+              </h2>
+              <div class="co-options">
+                <div class="co-option is-selected" role="radio" aria-checked="true">
+                  <span class="co-option__icon">
+                    <v-icon color="primary">mdi-bank-transfer</v-icon>
+                  </span>
+                  <span class="co-option__text">
+                    <b>Transferencia bancaria directa</b>
+                    <small>Verás los datos bancarios al confirmar el pedido.</small>
+                  </span>
+                  <v-icon color="primary">mdi-check-circle</v-icon>
+                </div>
+              </div>
+            </section>
+          </v-col>
+
+          <!-- Resumen -->
+          <v-col cols="12" md="5" lg="4">
+            <aside class="co-summary">
+              <h2 class="co-summary__title">
+                Tu pedido
+                <span>{{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }}</span>
+              </h2>
+
+              <ul class="co-items">
+                <li v-for="item in products" :key="item.productsCart._id">
+                  <div class="co-items__img">
+                    <v-img
+                      :src="optimizeImage(imageOf(item.productsCart), 120)"
+                      aspect-ratio="1"
+                      contain
+                    />
+                    <span class="co-items__qty">{{ item.quantity }}</span>
+                  </div>
+                  <span class="co-items__name">{{ item.productsCart.name }}</span>
+                  <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
+                </li>
+              </ul>
+              <NuxtLink to="/cart" class="co-edit">
+                <v-icon x-small color="primary">mdi-pencil-outline</v-icon>
+                Editar carrito
+              </NuxtLink>
+
+              <div class="co-summary__rows">
+                <div class="co-summary__row">
+                  <span>Subtotal</span>
+                  <span>${{ money(subTotal) }}</span>
+                </div>
+                <div class="co-summary__row">
+                  <span>IVA (15%)</span>
+                  <span>${{ money(iva) }}</span>
+                </div>
+                <div class="co-summary__row">
+                  <span>Envío</span>
+                  <span>{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
+                </div>
+              </div>
+
+              <div class="co-summary__total">
+                <span>Total</span>
+                <span>${{ money(grandTotal) }}</span>
+              </div>
+
+              <v-checkbox
+                v-model="acceptTerms"
+                color="primary"
+                hide-details
+                class="co-terms"
+              >
+                <template #label>
+                  <span>
+                    Acepto los
+                    <NuxtLink to="/termAndConditions" target="_blank" @click.native.stop>términos y condiciones</NuxtLink>
+                    y la
+                    <NuxtLink to="/politics" target="_blank" @click.native.stop>política de privacidad</NuxtLink>
+                    de Megashop.
+                  </span>
+                </template>
+              </v-checkbox>
+
+              <v-btn
+                x-large
+                block
+                rounded
+                depressed
+                color="primary"
+                class="co-cta text-none font-weight-bold mt-5"
+                :loading="loading"
+                @click="saveInfoClientAndShipment"
+              >
+                <v-icon left>mdi-clipboard-check-outline</v-icon>
+                Revisar pedido
+              </v-btn>
+              <p class="co-secure">
+                <v-icon x-small color="#16a34a">mdi-lock</v-icon>
+                Tus datos se usan solo para procesar tu pedido.
+              </p>
+            </aside>
+          </v-col>
+        </v-row>
+      </v-container>
+
+      <!-- Barra fija en celular -->
+      <div v-if="products.length" class="co-mobilebar d-md-none">
         <div>
-          <span class="co-eyebrow">Finalizar compra</span>
-          <h1 class="co-title">Datos de envío y pago</h1>
+          <span class="co-mobilebar__label">Total</span>
+          <span class="co-mobilebar__value">${{ money(grandTotal) }}</span>
         </div>
-        <!-- Pasos -->
-        <ol class="co-steps">
-          <li class="is-done">
-            <span><v-icon x-small color="white">mdi-check</v-icon></span>
-            Carrito
-          </li>
-          <li class="is-active"><span>2</span> Envío y pago</li>
-          <li><span>3</span> Confirmar</li>
-        </ol>
-      </header>
-
-      <!-- Carrito vacío -->
-      <div v-if="!products.length" class="co-empty">
-        <div class="co-empty__icon">
-          <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
-        </div>
-        <h2>Tu carrito está vacío</h2>
-        <p>Agrega productos antes de continuar con el pago.</p>
         <v-btn
-          x-large
+          large
           rounded
           depressed
           color="primary"
-          class="co-cta text-none font-weight-bold"
-          nuxt
-          to="/"
+          class="text-none font-weight-bold"
+          :loading="loading"
+          @click="saveInfoClientAndShipment"
         >
-          <v-icon left>mdi-storefront-outline</v-icon>
-          Ver productos
+          Revisar pedido
         </v-btn>
       </div>
-
-      <v-row v-else>
-        <v-col cols="12" md="7" lg="8">
-          <!-- Aviso de sesión -->
-          <div v-if="!$auth.loggedIn" class="co-login">
-            <v-icon color="primary">mdi-account-circle-outline</v-icon>
-            <div class="flex-grow-1">
-              <b>¿Ya tienes cuenta en Megashop?</b>
-              Inicia sesión para registrar tu pedido.
-            </div>
-            <v-btn
-              rounded
-              depressed
-              color="primary"
-              class="text-none font-weight-bold"
-              nuxt
-              to="/auth/login"
-              >Iniciar sesión</v-btn
-            >
-          </div>
-
-          <v-form ref="form" v-model="valid" lazy-validation>
-            <!-- Datos personales -->
-            <section class="co-card">
-              <h2 class="co-card__title">
-                <span class="co-card__num">1</span> Tus datos
-              </h2>
-              <v-row dense>
-                <v-col cols="12">
-                  <v-text-field
-                    v-model="form.cedula"
-                    label="Cédula o RUC"
-                    :rules="cedulaRules"
-                    inputmode="numeric"
-                    maxlength="13"
-                    prepend-inner-icon="mdi-card-account-details-outline"
-                    hint="10 dígitos (cédula) o 13 dígitos (RUC)"
-                    outlined
-                    dense
-                    @input="form.cedula = onlyDigits($event)"
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.name"
-                    label="Nombres"
-                    :rules="nameRules"
-                    maxlength="50"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.lastName"
-                    label="Apellidos"
-                    :rules="lastNameRules"
-                    maxlength="50"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-              </v-row>
-            </section>
-
-            <!-- Dirección -->
-            <section class="co-card">
-              <h2 class="co-card__title">
-                <span class="co-card__num">2</span> Dirección de entrega
-              </h2>
-              <v-row dense>
-                <v-col cols="12" sm="6">
-                  <v-combobox
-                    v-model="province"
-                    :items="provinces"
-                    label="Provincia"
-                    :rules="[(v) => !!v || 'Ingrese una provincia']"
-                    prepend-inner-icon="mdi-map-outline"
-                    :menu-props="{ offsetY: true, maxHeight: 300 }"
-                    outlined
-                    dense
-                  ></v-combobox>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="city"
-                    label="Ciudad"
-                    :rules="[(v) => !!v || 'Ingrese una ciudad']"
-                    prepend-inner-icon="mdi-city-variant-outline"
-                    maxlength="60"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.main_street"
-                    label="Calle principal"
-                    :rules="addressRules('la calle principal')"
-                    maxlength="100"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.secondary_street"
-                    label="Calle secundaria"
-                    :rules="addressRules('la calle secundaria')"
-                    maxlength="100"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.sector_or_barrio"
-                    label="Sector / Barrio"
-                    :rules="addressRules('el sector o barrio')"
-                    maxlength="100"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-                <v-col cols="12" sm="6">
-                  <v-text-field
-                    v-model="form.house_number_or_reference"
-                    label="N.º de casa / Referencia"
-                    :rules="addressRules('el número de casa o una referencia')"
-                    maxlength="100"
-                    outlined
-                    dense
-                  ></v-text-field>
-                </v-col>
-              </v-row>
-            </section>
-          </v-form>
-
-          <!-- Envío -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num">3</span> Método de envío
-            </h2>
-            <div class="co-options" role="radiogroup" aria-label="Método de envío">
-              <button
-                v-for="opt in shippingOptions"
-                :key="opt.type"
-                type="button"
-                role="radio"
-                :aria-checked="shipping === opt.type"
-                class="co-option"
-                :class="{ 'is-selected': shipping === opt.type }"
-                @click="shipping = opt.type"
-              >
-                <span class="co-option__icon">
-                  <v-icon :color="shipping === opt.type ? 'primary' : '#6b7490'">{{ opt.icon }}</v-icon>
-                </span>
-                <span class="co-option__text">
-                  <b>{{ opt.label }}</b>
-                  <small>{{ opt.detail }}</small>
-                </span>
-                <span class="co-option__price">{{
-                  opt.cost ? `$${money(opt.cost)}` : 'Gratis'
-                }}</span>
-              </button>
-            </div>
-          </section>
-
-          <!-- Pago -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num">4</span> Método de pago
-            </h2>
-            <div class="co-options">
-              <div class="co-option is-selected" role="radio" aria-checked="true">
-                <span class="co-option__icon">
-                  <v-icon color="primary">mdi-bank-transfer</v-icon>
-                </span>
-                <span class="co-option__text">
-                  <b>Transferencia bancaria directa</b>
-                  <small>Verás los datos bancarios al confirmar el pedido.</small>
-                </span>
-                <v-icon color="primary">mdi-check-circle</v-icon>
-              </div>
-            </div>
-          </section>
-        </v-col>
-
-        <!-- Resumen -->
-        <v-col cols="12" md="5" lg="4">
-          <aside class="co-summary">
-            <h2 class="co-summary__title">
-              Tu pedido
-              <span>{{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }}</span>
-            </h2>
-
-            <ul class="co-items">
-              <li v-for="item in products" :key="item.productsCart._id">
-                <div class="co-items__img">
-                  <v-img
-                    :src="optimizeImage(imageOf(item.productsCart), 120)"
-                    aspect-ratio="1"
-                    contain
-                  />
-                  <span class="co-items__qty">{{ item.quantity }}</span>
-                </div>
-                <span class="co-items__name">{{ item.productsCart.name }}</span>
-                <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
-              </li>
-            </ul>
-            <NuxtLink to="/cart" class="co-edit">
-              <v-icon x-small color="primary">mdi-pencil-outline</v-icon>
-              Editar carrito
-            </NuxtLink>
-
-            <div class="co-summary__rows">
-              <div class="co-summary__row">
-                <span>Subtotal</span>
-                <span>${{ money(subTotal) }}</span>
-              </div>
-              <div class="co-summary__row">
-                <span>IVA (15%)</span>
-                <span>${{ money(iva) }}</span>
-              </div>
-              <div class="co-summary__row">
-                <span>Envío</span>
-                <span>{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
-              </div>
-            </div>
-
-            <div class="co-summary__total">
-              <span>Total</span>
-              <span>${{ money(grandTotal) }}</span>
-            </div>
-
-            <v-checkbox
-              v-model="acceptTerms"
-              color="primary"
-              hide-details
-              class="co-terms"
-            >
-              <template #label>
-                <span>
-                  Acepto los
-                  <NuxtLink to="/termAndConditions" target="_blank" @click.native.stop>términos y condiciones</NuxtLink>
-                  y la
-                  <NuxtLink to="/politics" target="_blank" @click.native.stop>política de privacidad</NuxtLink>
-                  de Megashop.
-                </span>
-              </template>
-            </v-checkbox>
-
-            <v-btn
-              x-large
-              block
-              rounded
-              depressed
-              color="primary"
-              class="co-cta text-none font-weight-bold mt-5"
-              :loading="loading"
-              @click="saveInfoClientAndShipment"
-            >
-              <v-icon left>mdi-clipboard-check-outline</v-icon>
-              Revisar pedido
-            </v-btn>
-            <p class="co-secure">
-              <v-icon x-small color="#16a34a">mdi-lock</v-icon>
-              Tus datos se usan solo para procesar tu pedido.
-            </p>
-          </aside>
-        </v-col>
-      </v-row>
-    </v-container>
-
-    <!-- Barra fija en celular -->
-    <div v-if="products.length" class="co-mobilebar d-md-none">
-      <div>
-        <span class="co-mobilebar__label">Total</span>
-        <span class="co-mobilebar__value">${{ money(grandTotal) }}</span>
-      </div>
-      <v-btn
-        large
-        rounded
-        depressed
-        color="primary"
-        class="text-none font-weight-bold"
-        :loading="loading"
-        @click="saveInfoClientAndShipment"
-      >
-        Revisar pedido
-      </v-btn>
-    </div>
+    </client-only>
   </div>
 </template>
 

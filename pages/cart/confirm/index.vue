@@ -1,253 +1,257 @@
 <template>
   <div class="co">
-    <v-container class="pt-6 pb-12">
-      <!-- Migas de pan -->
-      <nav class="co-crumbs">
-        <button type="button" class="co-back" aria-label="Volver a datos de envío" @click="$router.push('/cart/checkout')">
-          <v-icon small>mdi-arrow-left</v-icon>
-        </button>
-        <NuxtLink to="/">Inicio</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <NuxtLink to="/cart">Carrito</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <NuxtLink to="/cart/checkout">Datos de envío</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <span class="co-crumbs__current">Confirmar</span>
-      </nav>
+    <!-- El carrito vive en localStorage: se pinta solo en el navegador
+         para que el HTML del servidor no choque al hidratar. -->
+    <client-only>
+      <v-container class="pt-6 pb-12">
+        <!-- Migas de pan -->
+        <nav class="co-crumbs">
+          <button type="button" class="co-back" aria-label="Volver a datos de envío" @click="$router.push('/cart/checkout')">
+            <v-icon small>mdi-arrow-left</v-icon>
+          </button>
+          <NuxtLink to="/">Inicio</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <NuxtLink to="/cart">Carrito</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <NuxtLink to="/cart/checkout">Datos de envío</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <span class="co-crumbs__current">Confirmar</span>
+        </nav>
 
-      <header class="co-head">
-        <div>
-          <span class="co-eyebrow">Último paso</span>
-          <h1 class="co-title">Revisa y confirma tu pedido</h1>
+        <header class="co-head">
+          <div>
+            <span class="co-eyebrow">Último paso</span>
+            <h1 class="co-title">Revisa y confirma tu pedido</h1>
+          </div>
+          <ol class="co-steps">
+            <li class="is-done">
+              <span><v-icon x-small color="white">mdi-check</v-icon></span>
+              Carrito
+            </li>
+            <li class="is-done">
+              <span><v-icon x-small color="white">mdi-check</v-icon></span>
+              Envío y pago
+            </li>
+            <li class="is-active"><span>3</span> Confirmar</li>
+          </ol>
+        </header>
+
+        <!-- Carrito vacío -->
+        <div v-if="!products.length" class="co-empty">
+          <div class="co-empty__icon">
+            <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
+          </div>
+          <h2>Tu carrito está vacío</h2>
+          <p>Agrega productos antes de confirmar un pedido.</p>
+          <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/">
+            <v-icon left>mdi-storefront-outline</v-icon>
+            Ver productos
+          </v-btn>
         </div>
-        <ol class="co-steps">
-          <li class="is-done">
-            <span><v-icon x-small color="white">mdi-check</v-icon></span>
-            Carrito
-          </li>
-          <li class="is-done">
-            <span><v-icon x-small color="white">mdi-check</v-icon></span>
-            Envío y pago
-          </li>
-          <li class="is-active"><span>3</span> Confirmar</li>
-        </ol>
-      </header>
 
-      <!-- Carrito vacío -->
-      <div v-if="!products.length" class="co-empty">
-        <div class="co-empty__icon">
-          <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
+        <!-- Faltan los datos de envío (p. ej. recargó la página) -->
+        <div v-else-if="!hasInfo" class="co-empty">
+          <div class="co-empty__icon">
+            <v-icon size="44" color="primary">mdi-truck-outline</v-icon>
+          </div>
+          <h2>Faltan tus datos de envío</h2>
+          <p>Completa tus datos y la dirección de entrega para revisar el pedido.</p>
+          <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/cart/checkout">
+            <v-icon left>mdi-clipboard-text-outline</v-icon>
+            Completar datos
+          </v-btn>
         </div>
-        <h2>Tu carrito está vacío</h2>
-        <p>Agrega productos antes de confirmar un pedido.</p>
-        <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/">
-          <v-icon left>mdi-storefront-outline</v-icon>
-          Ver productos
-        </v-btn>
-      </div>
 
-      <!-- Faltan los datos de envío (p. ej. recargó la página) -->
-      <div v-else-if="!hasInfo" class="co-empty">
-        <div class="co-empty__icon">
-          <v-icon size="44" color="primary">mdi-truck-outline</v-icon>
-        </div>
-        <h2>Faltan tus datos de envío</h2>
-        <p>Completa tus datos y la dirección de entrega para revisar el pedido.</p>
-        <v-btn x-large rounded depressed color="primary" class="co-cta text-none font-weight-bold" nuxt to="/cart/checkout">
-          <v-icon left>mdi-clipboard-text-outline</v-icon>
-          Completar datos
-        </v-btn>
-      </div>
+        <v-row v-else>
+          <v-col cols="12">
+            <!-- Pago -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num"><v-icon x-small color="primary">mdi-bank-outline</v-icon></span>
+                {{ isTransfer ? 'Pago por transferencia bancaria' : 'Pago en línea' }}
+              </h2>
+              <template v-if="isTransfer">
+                <p class="cf-note">
+                  Transfiere <b>${{ money(grandTotal) }}</b> a la siguiente cuenta.
+                  Tu pedido se procesa cuando recibamos el pago; después de
+                  realizar el pedido podrás subir el comprobante desde el detalle de tu orden.
+                </p>
+                <dl class="cf-bank">
+                  <div v-for="row in bankRows" :key="row.label">
+                    <dt>{{ row.label }}</dt>
+                    <dd>
+                      {{ row.value }}
+                      <button
+                        v-if="row.copy"
+                        type="button"
+                        class="cf-copy"
+                        :aria-label="`Copiar ${row.label}`"
+                        @click="copy(row.value, row.label)"
+                      >
+                        <v-icon x-small color="primary">mdi-content-copy</v-icon>
+                      </button>
+                    </dd>
+                  </div>
+                </dl>
+              </template>
+              <template v-else>
+                <p class="cf-note">Realiza tu pago en línea de manera segura, fácil y rápida.</p>
+                <div id="pp-button"></div>
+              </template>
+            </section>
+          </v-col>
 
-      <v-row v-else>
-        <v-col cols="12">
-          <!-- Pago -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num"><v-icon x-small color="primary">mdi-bank-outline</v-icon></span>
-              {{ isTransfer ? 'Pago por transferencia bancaria' : 'Pago en línea' }}
-            </h2>
-            <template v-if="isTransfer">
-              <p class="cf-note">
-                Transfiere <b>${{ money(grandTotal) }}</b> a la siguiente cuenta.
-                Tu pedido se procesa cuando recibamos el pago; después de
-                realizar el pedido podrás subir el comprobante desde el detalle de tu orden.
-              </p>
-              <dl class="cf-bank">
-                <div v-for="row in bankRows" :key="row.label">
-                  <dt>{{ row.label }}</dt>
-                  <dd>
-                    {{ row.value }}
-                    <button
-                      v-if="row.copy"
-                      type="button"
-                      class="cf-copy"
-                      :aria-label="`Copiar ${row.label}`"
-                      @click="copy(row.value, row.label)"
-                    >
-                      <v-icon x-small color="primary">mdi-content-copy</v-icon>
-                    </button>
-                  </dd>
+          <v-col cols="12" md="7" lg="8">
+            <!-- Datos del cliente -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num"><v-icon x-small color="primary">mdi-account-outline</v-icon></span>
+                Tus datos
+                <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
+              </h2>
+              <dl class="cf-grid">
+                <div>
+                  <dt>Nombre</dt>
+                  <dd>{{ info.name }} {{ info.lastName }}</dd>
+                </div>
+                <div>
+                  <dt>{{ String(info.cedula || '').length === 13 ? 'RUC' : 'Cédula' }}</dt>
+                  <dd>{{ info.cedula }}</dd>
                 </div>
               </dl>
-            </template>
-            <template v-else>
-              <p class="cf-note">Realiza tu pago en línea de manera segura, fácil y rápida.</p>
-              <div id="pp-button"></div>
-            </template>
-          </section>
-        </v-col>
+            </section>
 
-        <v-col cols="12" md="7" lg="8">
-          <!-- Datos del cliente -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num"><v-icon x-small color="primary">mdi-account-outline</v-icon></span>
-              Tus datos
-              <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
-            </h2>
-            <dl class="cf-grid">
-              <div>
-                <dt>Nombre</dt>
-                <dd>{{ info.name }} {{ info.lastName }}</dd>
+            <!-- Entrega -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num"><v-icon x-small color="primary">mdi-map-marker-outline</v-icon></span>
+                Entrega
+                <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
+              </h2>
+              <div class="co-option is-selected cf-static">
+                <span class="co-option__icon">
+                  <v-icon color="primary">{{ shippingOption.icon }}</v-icon>
+                </span>
+                <span class="co-option__text">
+                  <b>{{ shippingOption.label }}</b>
+                  <small>{{ shippingOption.detail }}</small>
+                </span>
+                <span class="co-option__price">{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
               </div>
-              <div>
-                <dt>{{ String(info.cedula || '').length === 13 ? 'RUC' : 'Cédula' }}</dt>
-                <dd>{{ info.cedula }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <!-- Entrega -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num"><v-icon x-small color="primary">mdi-map-marker-outline</v-icon></span>
-              Entrega
-              <NuxtLink to="/cart/checkout" class="cf-edit">Editar</NuxtLink>
-            </h2>
-            <div class="co-option is-selected cf-static">
-              <span class="co-option__icon">
-                <v-icon color="primary">{{ shippingOption.icon }}</v-icon>
-              </span>
-              <span class="co-option__text">
-                <b>{{ shippingOption.label }}</b>
-                <small>{{ shippingOption.detail }}</small>
-              </span>
-              <span class="co-option__price">{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
-            </div>
-            <dl class="cf-grid">
-              <div class="cf-grid__wide">
-                <dt>Dirección</dt>
-                <dd>
-                  {{ info.main_street }}<template v-if="info.secondary_street"> y {{ info.secondary_street }}</template>
-                </dd>
-              </div>
-              <div>
-                <dt>Sector / Barrio</dt>
-                <dd>{{ info.sector_or_barrio || '—' }}</dd>
-              </div>
-              <div>
-                <dt>Ciudad y provincia</dt>
-                <dd>{{ [info.city, info.province].filter(Boolean).join(', ') }}</dd>
-              </div>
-              <div class="cf-grid__wide">
-                <dt>Número de casa / Referencia</dt>
-                <dd>{{ info.house_number_or_reference || '—' }}</dd>
-              </div>
-            </dl>
-          </section>
-
-          <!-- Productos -->
-          <section class="co-card">
-            <h2 class="co-card__title">
-              <span class="co-card__num"><v-icon x-small color="primary">mdi-package-variant-closed</v-icon></span>
-              Productos
-              <NuxtLink to="/cart" class="cf-edit">Editar</NuxtLink>
-            </h2>
-            <ul class="cf-products">
-              <li v-for="item in products" :key="item.productsCart._id">
-                <div class="co-items__img">
-                  <v-img :src="optimizeImage(imageOf(item.productsCart), 120)" aspect-ratio="1" contain />
+              <dl class="cf-grid">
+                <div class="cf-grid__wide">
+                  <dt>Dirección</dt>
+                  <dd>
+                    {{ info.main_street }}<template v-if="info.secondary_street"> y {{ info.secondary_street }}</template>
+                  </dd>
                 </div>
-                <div class="cf-products__info">
-                  <b>{{ item.productsCart.name }}</b>
-                  <small>{{ item.quantity }} × ${{ money(unitPrice(item.productsCart)) }}</small>
+                <div>
+                  <dt>Sector / Barrio</dt>
+                  <dd>{{ info.sector_or_barrio || '—' }}</dd>
                 </div>
-                <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
-              </li>
-            </ul>
-          </section>
-        </v-col>
+                <div>
+                  <dt>Ciudad y provincia</dt>
+                  <dd>{{ [info.city, info.province].filter(Boolean).join(', ') }}</dd>
+                </div>
+                <div class="cf-grid__wide">
+                  <dt>Número de casa / Referencia</dt>
+                  <dd>{{ info.house_number_or_reference || '—' }}</dd>
+                </div>
+              </dl>
+            </section>
 
-        <!-- Resumen -->
-        <v-col cols="12" md="5" lg="4">
-          <aside class="co-summary">
-            <h2 class="co-summary__title">
-              Resumen
-              <span>{{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }}</span>
-            </h2>
+            <!-- Productos -->
+            <section class="co-card">
+              <h2 class="co-card__title">
+                <span class="co-card__num"><v-icon x-small color="primary">mdi-package-variant-closed</v-icon></span>
+                Productos
+                <NuxtLink to="/cart" class="cf-edit">Editar</NuxtLink>
+              </h2>
+              <ul class="cf-products">
+                <li v-for="item in products" :key="item.productsCart._id">
+                  <div class="co-items__img">
+                    <v-img :src="optimizeImage(imageOf(item.productsCart), 120)" aspect-ratio="1" contain />
+                  </div>
+                  <div class="cf-products__info">
+                    <b>{{ item.productsCart.name }}</b>
+                    <small>{{ item.quantity }} × ${{ money(unitPrice(item.productsCart)) }}</small>
+                  </div>
+                  <span class="co-items__price">${{ money(lineTotal(item)) }}</span>
+                </li>
+              </ul>
+            </section>
+          </v-col>
 
-            <div class="co-summary__rows">
-              <div class="co-summary__row">
-                <span>Subtotal</span>
-                <span>${{ money(subTotal) }}</span>
+          <!-- Resumen -->
+          <v-col cols="12" md="5" lg="4">
+            <aside class="co-summary">
+              <h2 class="co-summary__title">
+                Resumen
+                <span>{{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }}</span>
+              </h2>
+
+              <div class="co-summary__rows">
+                <div class="co-summary__row">
+                  <span>Subtotal</span>
+                  <span>${{ money(subTotal) }}</span>
+                </div>
+                <div class="co-summary__row">
+                  <span>IVA (15%)</span>
+                  <span>${{ money(iva) }}</span>
+                </div>
+                <div class="co-summary__row">
+                  <span>Envío</span>
+                  <span>{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
+                </div>
               </div>
-              <div class="co-summary__row">
-                <span>IVA (15%)</span>
-                <span>${{ money(iva) }}</span>
+
+              <div class="co-summary__total">
+                <span>Total a pagar</span>
+                <span>${{ money(grandTotal) }}</span>
               </div>
-              <div class="co-summary__row">
-                <span>Envío</span>
-                <span>{{ shippingCost ? `$${money(shippingCost)}` : 'Gratis' }}</span>
-              </div>
-            </div>
 
-            <div class="co-summary__total">
-              <span>Total a pagar</span>
-              <span>${{ money(grandTotal) }}</span>
-            </div>
+              <v-btn
+                v-if="isTransfer"
+                x-large
+                block
+                rounded
+                depressed
+                color="primary"
+                class="co-cta text-none font-weight-bold mt-5"
+                :loading="loadingSendOrder"
+                @click="createOrder()"
+              >
+                <v-icon left>mdi-check-circle-outline</v-icon>
+                Realizar el pedido
+              </v-btn>
+              <p class="co-secure">
+                <v-icon x-small color="#16a34a">mdi-lock</v-icon>
+                Al confirmar aceptas los términos y condiciones de Megashop.
+              </p>
+            </aside>
+          </v-col>
+        </v-row>
+      </v-container>
 
-            <v-btn
-              v-if="isTransfer"
-              x-large
-              block
-              rounded
-              depressed
-              color="primary"
-              class="co-cta text-none font-weight-bold mt-5"
-              :loading="loadingSendOrder"
-              @click="createOrder()"
-            >
-              <v-icon left>mdi-check-circle-outline</v-icon>
-              Realizar el pedido
-            </v-btn>
-            <p class="co-secure">
-              <v-icon x-small color="#16a34a">mdi-lock</v-icon>
-              Al confirmar aceptas los términos y condiciones de Megashop.
-            </p>
-          </aside>
-        </v-col>
-      </v-row>
-    </v-container>
-
-    <!-- Barra fija en celular -->
-    <div v-if="products.length && hasInfo && isTransfer" class="co-mobilebar d-md-none">
-      <div>
-        <span class="co-mobilebar__label">Total a pagar</span>
-        <span class="co-mobilebar__value">${{ money(grandTotal) }}</span>
+      <!-- Barra fija en celular -->
+      <div v-if="products.length && hasInfo && isTransfer" class="co-mobilebar d-md-none">
+        <div>
+          <span class="co-mobilebar__label">Total a pagar</span>
+          <span class="co-mobilebar__value">${{ money(grandTotal) }}</span>
+        </div>
+        <v-btn
+          large
+          rounded
+          depressed
+          color="primary"
+          class="text-none font-weight-bold"
+          :loading="loadingSendOrder"
+          @click="createOrder()"
+        >
+          Realizar el pedido
+        </v-btn>
       </div>
-      <v-btn
-        large
-        rounded
-        depressed
-        color="primary"
-        class="text-none font-weight-bold"
-        :loading="loadingSendOrder"
-        @click="createOrder()"
-      >
-        Realizar el pedido
-      </v-btn>
-    </div>
+    </client-only>
   </div>
 </template>
 

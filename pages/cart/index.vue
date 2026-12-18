@@ -1,227 +1,231 @@
 <template>
   <div class="cart">
-    <v-container class="pt-6 pb-12">
-      <!-- Migas de pan -->
-      <nav class="cart-crumbs">
-        <button type="button" class="cart-back" aria-label="Volver" @click="$router.back()">
-          <v-icon small>mdi-arrow-left</v-icon>
-        </button>
-        <NuxtLink to="/">Inicio</NuxtLink>
-        <v-icon x-small>mdi-chevron-right</v-icon>
-        <span class="cart-crumbs__current">Carrito</span>
-      </nav>
+    <!-- El carrito vive en localStorage: se pinta solo en el navegador
+         para que el HTML del servidor no choque al hidratar. -->
+    <client-only>
+      <v-container class="pt-6 pb-12">
+        <!-- Migas de pan -->
+        <nav class="cart-crumbs">
+          <button type="button" class="cart-back" aria-label="Volver" @click="$router.back()">
+            <v-icon small>mdi-arrow-left</v-icon>
+          </button>
+          <NuxtLink to="/">Inicio</NuxtLink>
+          <v-icon x-small>mdi-chevron-right</v-icon>
+          <span class="cart-crumbs__current">Carrito</span>
+        </nav>
 
-      <header class="cart-head">
+        <header class="cart-head">
+          <div>
+            <span class="cart-eyebrow">Tu compra</span>
+            <h1 class="cart-title">Carrito de compras</h1>
+            <p v-if="products.length" class="cart-sub">
+              {{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }} ·
+              {{ products.length }}
+              {{ products.length === 1 ? 'producto' : 'productos' }}
+            </p>
+          </div>
+          <v-btn
+            v-if="products.length"
+            text
+            rounded
+            color="error"
+            class="text-none font-weight-bold"
+            @click="emptyCart"
+          >
+            <v-icon left small>mdi-trash-can-outline</v-icon>
+            Vaciar carrito
+          </v-btn>
+        </header>
+
+        <!-- Carrito vacío -->
+        <div v-if="!products.length" class="cart-empty">
+          <div class="cart-empty__icon">
+            <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
+          </div>
+          <h2>Tu carrito está vacío</h2>
+          <p>Explora nuestros productos y agrega tus favoritos.</p>
+          <v-btn
+            x-large
+            rounded
+            depressed
+            color="primary"
+            class="cart-cta text-none font-weight-bold"
+            nuxt
+            to="/"
+          >
+            <v-icon left>mdi-storefront-outline</v-icon>
+            Ver productos
+          </v-btn>
+        </div>
+
+        <v-row v-else>
+          <!-- Productos -->
+          <v-col cols="12" md="8">
+            <transition-group name="cart-list" tag="ul" class="cart-list">
+              <li
+                v-for="item in products"
+                :key="item.productsCart._id"
+                class="cart-item"
+              >
+                <NuxtLink
+                  :to="`/product/${item.productsCart._id}`"
+                  class="cart-item__img"
+                >
+                  <v-img
+                    :src="optimizeImage(imageOf(item.productsCart), 240)"
+                    :alt="item.productsCart.name"
+                    aspect-ratio="1"
+                    contain
+                  >
+                    <template #placeholder>
+                      <div class="cart-skeleton" />
+                    </template>
+                  </v-img>
+                </NuxtLink>
+
+                <div class="cart-item__body">
+                  <div class="cart-item__top">
+                    <div class="cart-item__info">
+                      <span
+                        v-if="item.productsCart.brand"
+                        class="cart-item__brand"
+                        >{{ item.productsCart.brand }}</span
+                      >
+                      <NuxtLink
+                        :to="`/product/${item.productsCart._id}`"
+                        class="cart-item__name"
+                        >{{ item.productsCart.name }}</NuxtLink
+                      >
+                      <span class="cart-item__unit">
+                        ${{ money(unitPrice(item.productsCart)) }} c/u
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      class="cart-item__remove"
+                      aria-label="Eliminar producto"
+                      @click="deleteProductCart(item)"
+                    >
+                      <v-icon small>mdi-close</v-icon>
+                    </button>
+                  </div>
+
+                  <div class="cart-item__bottom">
+                    <div class="cart-qty">
+                      <button
+                        type="button"
+                        :aria-label="item.quantity > 1 ? 'Quitar uno' : 'Eliminar producto'"
+                        @click="decrementItem(item)"
+                      >
+                        <v-icon small>{{
+                          item.quantity > 1 ? 'mdi-minus' : 'mdi-trash-can-outline'
+                        }}</v-icon>
+                      </button>
+                      <span aria-live="polite">{{ item.quantity }}</span>
+                      <button
+                        type="button"
+                        aria-label="Agregar uno"
+                        :disabled="atStockLimit(item)"
+                        @click="addItem(item)"
+                      >
+                        <v-icon small>mdi-plus</v-icon>
+                      </button>
+                    </div>
+                    <span class="cart-item__total">
+                      ${{ money(lineTotal(item)) }}
+                    </span>
+                  </div>
+                  <span v-if="atStockLimit(item)" class="cart-item__limit">
+                    Máximo disponible: {{ item.productsCart.cant }}
+                  </span>
+                </div>
+              </li>
+            </transition-group>
+
+            <NuxtLink to="/" class="cart-continue">
+              <v-icon small color="primary">mdi-arrow-left</v-icon>
+              Seguir comprando
+            </NuxtLink>
+          </v-col>
+
+          <!-- Resumen -->
+          <v-col cols="12" md="4">
+            <aside class="cart-summary">
+              <h2 class="cart-summary__title">Resumen de la orden</h2>
+
+              <div class="cart-summary__row">
+                <span>Subtotal</span>
+                <span>${{ money(subTotal) }}</span>
+              </div>
+              <div class="cart-summary__row">
+                <span>IVA (15%)</span>
+                <span>${{ money(iva) }}</span>
+              </div>
+              <div class="cart-summary__row is-muted">
+                <span>Envío</span>
+                <span>Se calcula en el pago</span>
+              </div>
+
+              <div class="cart-summary__total">
+                <span>Total</span>
+                <span>${{ money(total) }}</span>
+              </div>
+              <div v-if="priceNote" class="cart-summary__note">
+                {{ priceNote }}
+              </div>
+
+              <v-btn
+                x-large
+                block
+                rounded
+                depressed
+                color="primary"
+                class="cart-cta text-none font-weight-bold mt-5"
+                nuxt
+                to="/cart/checkout"
+              >
+                <v-icon left>mdi-lock-outline</v-icon>
+                Continuar al pago
+              </v-btn>
+
+              <ul class="cart-perks">
+                <li>
+                  <v-icon small color="primary">mdi-truck-fast-outline</v-icon>
+                  Envíos a todo el país
+                </li>
+                <li>
+                  <v-icon small color="primary">mdi-shield-check-outline</v-icon>
+                  Compra segura
+                </li>
+                <li>
+                  <v-icon small color="primary">mdi-headset</v-icon>
+                  Te asesoramos por WhatsApp
+                </li>
+              </ul>
+            </aside>
+          </v-col>
+        </v-row>
+      </v-container>
+
+      <!-- Barra fija de pago en celular -->
+      <div v-if="products.length" class="cart-mobilebar d-md-none">
         <div>
-          <span class="cart-eyebrow">Tu compra</span>
-          <h1 class="cart-title">Carrito de compras</h1>
-          <p v-if="products.length" class="cart-sub">
-            {{ itemsCount }} {{ itemsCount === 1 ? 'unidad' : 'unidades' }} ·
-            {{ products.length }}
-            {{ products.length === 1 ? 'producto' : 'productos' }}
-          </p>
+          <span class="cart-mobilebar__label">Total</span>
+          <span class="cart-mobilebar__value">${{ money(total) }}</span>
         </div>
         <v-btn
-          v-if="products.length"
-          text
-          rounded
-          color="error"
-          class="text-none font-weight-bold"
-          @click="emptyCart"
-        >
-          <v-icon left small>mdi-trash-can-outline</v-icon>
-          Vaciar carrito
-        </v-btn>
-      </header>
-
-      <!-- Carrito vacío -->
-      <div v-if="!products.length" class="cart-empty">
-        <div class="cart-empty__icon">
-          <v-icon size="44" color="primary">mdi-cart-outline</v-icon>
-        </div>
-        <h2>Tu carrito está vacío</h2>
-        <p>Explora nuestros productos y agrega tus favoritos.</p>
-        <v-btn
-          x-large
+          large
           rounded
           depressed
           color="primary"
-          class="cart-cta text-none font-weight-bold"
+          class="text-none font-weight-bold"
           nuxt
-          to="/"
+          to="/cart/checkout"
         >
-          <v-icon left>mdi-storefront-outline</v-icon>
-          Ver productos
+          Continuar al pago
         </v-btn>
       </div>
-
-      <v-row v-else>
-        <!-- Productos -->
-        <v-col cols="12" md="8">
-          <transition-group name="cart-list" tag="ul" class="cart-list">
-            <li
-              v-for="item in products"
-              :key="item.productsCart._id"
-              class="cart-item"
-            >
-              <NuxtLink
-                :to="`/product/${item.productsCart._id}`"
-                class="cart-item__img"
-              >
-                <v-img
-                  :src="optimizeImage(imageOf(item.productsCart), 240)"
-                  :alt="item.productsCart.name"
-                  aspect-ratio="1"
-                  contain
-                >
-                  <template #placeholder>
-                    <div class="cart-skeleton" />
-                  </template>
-                </v-img>
-              </NuxtLink>
-
-              <div class="cart-item__body">
-                <div class="cart-item__top">
-                  <div class="cart-item__info">
-                    <span
-                      v-if="item.productsCart.brand"
-                      class="cart-item__brand"
-                      >{{ item.productsCart.brand }}</span
-                    >
-                    <NuxtLink
-                      :to="`/product/${item.productsCart._id}`"
-                      class="cart-item__name"
-                      >{{ item.productsCart.name }}</NuxtLink
-                    >
-                    <span class="cart-item__unit">
-                      ${{ money(unitPrice(item.productsCart)) }} c/u
-                    </span>
-                  </div>
-                  <button
-                    type="button"
-                    class="cart-item__remove"
-                    aria-label="Eliminar producto"
-                    @click="deleteProductCart(item)"
-                  >
-                    <v-icon small>mdi-close</v-icon>
-                  </button>
-                </div>
-
-                <div class="cart-item__bottom">
-                  <div class="cart-qty">
-                    <button
-                      type="button"
-                      :aria-label="item.quantity > 1 ? 'Quitar uno' : 'Eliminar producto'"
-                      @click="decrementItem(item)"
-                    >
-                      <v-icon small>{{
-                        item.quantity > 1 ? 'mdi-minus' : 'mdi-trash-can-outline'
-                      }}</v-icon>
-                    </button>
-                    <span aria-live="polite">{{ item.quantity }}</span>
-                    <button
-                      type="button"
-                      aria-label="Agregar uno"
-                      :disabled="atStockLimit(item)"
-                      @click="addItem(item)"
-                    >
-                      <v-icon small>mdi-plus</v-icon>
-                    </button>
-                  </div>
-                  <span class="cart-item__total">
-                    ${{ money(lineTotal(item)) }}
-                  </span>
-                </div>
-                <span v-if="atStockLimit(item)" class="cart-item__limit">
-                  Máximo disponible: {{ item.productsCart.cant }}
-                </span>
-              </div>
-            </li>
-          </transition-group>
-
-          <NuxtLink to="/" class="cart-continue">
-            <v-icon small color="primary">mdi-arrow-left</v-icon>
-            Seguir comprando
-          </NuxtLink>
-        </v-col>
-
-        <!-- Resumen -->
-        <v-col cols="12" md="4">
-          <aside class="cart-summary">
-            <h2 class="cart-summary__title">Resumen de la orden</h2>
-
-            <div class="cart-summary__row">
-              <span>Subtotal</span>
-              <span>${{ money(subTotal) }}</span>
-            </div>
-            <div class="cart-summary__row">
-              <span>IVA (15%)</span>
-              <span>${{ money(iva) }}</span>
-            </div>
-            <div class="cart-summary__row is-muted">
-              <span>Envío</span>
-              <span>Se calcula en el pago</span>
-            </div>
-
-            <div class="cart-summary__total">
-              <span>Total</span>
-              <span>${{ money(total) }}</span>
-            </div>
-            <div v-if="priceNote" class="cart-summary__note">
-              {{ priceNote }}
-            </div>
-
-            <v-btn
-              x-large
-              block
-              rounded
-              depressed
-              color="primary"
-              class="cart-cta text-none font-weight-bold mt-5"
-              nuxt
-              to="/cart/checkout"
-            >
-              <v-icon left>mdi-lock-outline</v-icon>
-              Continuar al pago
-            </v-btn>
-
-            <ul class="cart-perks">
-              <li>
-                <v-icon small color="primary">mdi-truck-fast-outline</v-icon>
-                Envíos a todo el país
-              </li>
-              <li>
-                <v-icon small color="primary">mdi-shield-check-outline</v-icon>
-                Compra segura
-              </li>
-              <li>
-                <v-icon small color="primary">mdi-headset</v-icon>
-                Te asesoramos por WhatsApp
-              </li>
-            </ul>
-          </aside>
-        </v-col>
-      </v-row>
-    </v-container>
-
-    <!-- Barra fija de pago en celular -->
-    <div v-if="products.length" class="cart-mobilebar d-md-none">
-      <div>
-        <span class="cart-mobilebar__label">Total</span>
-        <span class="cart-mobilebar__value">${{ money(total) }}</span>
-      </div>
-      <v-btn
-        large
-        rounded
-        depressed
-        color="primary"
-        class="text-none font-weight-bold"
-        nuxt
-        to="/cart/checkout"
-      >
-        Continuar al pago
-      </v-btn>
-    </div>
+    </client-only>
   </div>
 </template>
 
