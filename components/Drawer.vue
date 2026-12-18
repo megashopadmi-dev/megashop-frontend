@@ -162,6 +162,7 @@ const ROLE_LABELS = {
 
 export default {
   data: () => ({
+    hydrated: false,
     year: new Date().getFullYear(),
     links: [
       { text: 'Inicio', to: '/', icon: 'mdi-home-outline' },
@@ -170,6 +171,10 @@ export default {
       { text: 'Burned', to: '/burned', icon: 'mdi-fire' },
     ],
   }),
+  mounted() {
+    // El carrito viene de localStorage: mostrarlo tras montar evita fallos de hidratación
+    this.hydrated = true
+  },
   computed: {
     ...mapGetters({ productsCart: 'getProductCart' }),
     drawer: {
@@ -181,6 +186,7 @@ export default {
       },
     },
     cartCount() {
+      if (!this.hydrated) return 0
       return (this.productsCart && this.productsCart.length) || 0
     },
     user() {

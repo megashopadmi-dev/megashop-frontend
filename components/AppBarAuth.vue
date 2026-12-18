@@ -40,10 +40,10 @@
             </v-btn>
           </div>
           <v-btn v-if="!$auth.loggedIn" text nuxt to="/cart">
-            <div v-if="productsCart.length">
+            <div v-if="cartCount">
               <v-badge
-                v-if="productsCart.length"
-                :content="productsCart.length"
+                v-if="cartCount"
+                :content="cartCount"
                 color="green"
                 overlap
               >
@@ -83,10 +83,10 @@
                 </div>
               </v-list-item-avatar>
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -143,10 +143,10 @@
                 </div>
               </v-list-item-avatar>
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -181,10 +181,10 @@
                 </div>
               </v-list-item-avatar>
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -218,10 +218,10 @@
                 </div>
               </v-list-item-avatar>
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -381,6 +381,9 @@ import { PROVINCES } from '../utils/provinces'
 export default {
   data() {
     return {
+      // El carrito se restaura de localStorage solo en el navegador: se muestra
+      // después de montar para que el HTML del servidor coincida al hidratar.
+      hydrated: false,
       provinceOptions: PROVINCES,
       search: '',
       order: 0,
@@ -458,6 +461,9 @@ export default {
 
   computed: {
     ...mapGetters({ productsCart: 'getProductCart' }),
+    cartCount() {
+      return this.hydrated ? (this.productsCart || []).length : 0
+    },
     userProfile() {
       this.$store.dispatch('userProfile')
       const usuario = this.$store.getters.getImageProfile
@@ -466,6 +472,7 @@ export default {
   },
 
   mounted() {
+    this.hydrated = true
     // El menú lateral (móvil) abre el formulario de registro de la cabecera
     this.$root.$on('app:open-register', this.loadProvinces)
   },

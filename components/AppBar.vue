@@ -66,10 +66,10 @@
 
           <!-- User not loggin-->
           <v-btn v-if="!$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-            <div v-if="productsCart.length">
+            <div v-if="cartCount">
               <v-badge
-                v-if="productsCart.length"
-                :content="productsCart.length"
+                v-if="cartCount"
+                :content="cartCount"
                 color="green"
                 overlap
               >
@@ -88,10 +88,10 @@
                 >Administración
               </v-btn>
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -126,10 +126,10 @@
                 </div>
               </v-list-item-avatar> -->
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -156,10 +156,10 @@
               >
 
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -182,10 +182,10 @@
               >
 
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -208,10 +208,10 @@
               >
 
               <v-btn v-if="$auth.loggedIn" text nuxt to="/cart" class="cart-btn" aria-label="Carrito">
-                <div v-if="productsCart.length">
+                <div v-if="cartCount">
                   <v-badge
-                    v-if="productsCart.length"
-                    :content="productsCart.length"
+                    v-if="cartCount"
+                    :content="cartCount"
                     color="green"
                     overlap
                   >
@@ -382,6 +382,9 @@ import { PROVINCES } from '../utils/provinces'
 export default {
   data() {
     return {
+      // El carrito se restaura de localStorage solo en el navegador: se muestra
+      // después de montar para que el HTML del servidor coincida al hidratar.
+      hydrated: false,
       provinceOptions: PROVINCES,
       search: '',
       searchTimer: null,
@@ -460,6 +463,9 @@ export default {
 
   computed: {
     ...mapGetters({ productsCart: 'getProductCart' }),
+    cartCount() {
+      return this.hydrated ? (this.productsCart || []).length : 0
+    },
     routeQuery() {
       if (this.$route.path !== '/') return ''
       return String((this.$route.query && this.$route.query.q) || '')
@@ -482,6 +488,7 @@ export default {
   },
 
   mounted() {
+    this.hydrated = true
     // El menú lateral (móvil) abre el formulario de registro de la cabecera
     this.$root.$on('app:open-register', this.loadProvinces)
   },
