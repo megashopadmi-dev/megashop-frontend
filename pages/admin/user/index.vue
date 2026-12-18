@@ -155,15 +155,17 @@
                           </v-col>
                         </template>
                         <v-col class="d-flex mt-n6" cols="12" sm="6">
-                         <v-text-field
+                          <v-autocomplete
                             v-model="formUser.province"
+                            :items="provinceOptions"
                             label="Provincia"
                             outlined
                             required
                             dense
-                            maxlength="40"
-                            :rules="[(v) => !!(v && v.trim()) || 'Ingrese la provincia']"
-                          ></v-text-field>
+                            no-data-text="No hay provincias con ese nombre"
+                            :menu-props="{ offsetY: true, maxHeight: 320 }"
+                            :rules="[(v) => !!v || 'Seleccione una provincia']"
+                          ></v-autocomplete>
                         </v-col>
 
                         <v-col class="d-flex mt-n6" cols="12" sm="6">
@@ -247,6 +249,7 @@
 </template>
 
 <script>
+import { PROVINCES } from '~/utils/provinces'
 export default {
   layout: 'dashboard',
   middleware: ['auth', 'admin'],
@@ -340,6 +343,7 @@ export default {
       },
       allyCategories: [],
       loadingCategories: false,
+      provinceOptions: PROVINCES,
       provinces: [],
       citys: [],
       listCities: ['Loja ', 'Cuenca'],
