@@ -74,6 +74,21 @@
 </template>
 
 <script>
+const MONTHS = [
+  'Enero',
+  'Febrero',
+  'Marzo',
+  'Abril',
+  'Mayo',
+  'Junio',
+  'Julio',
+  'Agosto',
+  'Septiembre',
+  'Octubre',
+  'Noviembre',
+  'Diciembre',
+]
+
 export default {
   layout: 'dashboard',
   middleware: ['auth', 'admin'],
@@ -103,17 +118,6 @@ export default {
       { text: 'Horario', value: 'hour' },
       { text: 'Actions', value: 'actions', sortable: false },
     ],
-    chartData: {
-      labels: ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo'],
-      datasets: [
-        {
-          label: 'Productos',
-          borderColor: '#4bcc96',
-          borderWidth: 4,
-          data: [250, 220, 400, 150, 500],
-        },
-      ],
-    },
     chartOptions: {
       responsive: true,
       legend: {
@@ -140,6 +144,7 @@ export default {
           {
             ticks: {
               beginAtZero: true,
+              precision: 0,
             },
             gridLines: {
               display: false,
@@ -149,6 +154,28 @@ export default {
       },
     },
   }),
+  computed: {
+    // Productos registrados por mes, contados en la base de datos
+    chartData() {
+      const rows = this.dashboardData.productsByMonth || []
+      return {
+        labels: rows.map((r) => {
+          const [year, month] = r.month.split('-')
+          return `${MONTHS[Number(month) - 1]} ${year}`
+        }),
+        datasets: [
+          {
+            label: 'Productos',
+            borderColor: '#4bcc96',
+            borderWidth: 4,
+            // Sin curva: con pocos datos, la curva bajaba de cero
+            lineTension: 0,
+            data: rows.map((r) => r.total),
+          },
+        ],
+      }
+    },
+  },
   methods: {
     getColor(state) {
       switch (state) {
