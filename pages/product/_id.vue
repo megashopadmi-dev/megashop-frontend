@@ -408,6 +408,10 @@ export default {
         showCancelButton: true,
         confirmButtonText: 'Ir al carrito',
         cancelButtonText: 'Seguir comprando',
+        customClass: {
+          confirmButton: 'swal-cart-btn',
+          cancelButton: 'swal-cart-btn',
+        },
       }).then((r) => {
         if (r.isConfirmed) this.$router.push('/cart')
       })
@@ -522,6 +526,12 @@ export default {
   },
 }
 </script>
+
+<style>
+.swal2-popup .swal2-styled.swal-cart-btn {
+  color: #fff !important;
+}
+</style>
 
 <style lang="scss" scoped>
 $ink: #1c2340;
