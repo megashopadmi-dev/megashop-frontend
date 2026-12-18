@@ -188,9 +188,23 @@
 
             <section class="ap-card">
               <div class="ap-card__head">
-                <h3>Ubicaciones</h3>
-                <span class="ap-count">{{ locations.length }}</span>
+                <h3>
+                  Ubicaciones
+                  <span class="ap-count ml-1">{{ locations.length }}</span>
+                </h3>
+                <button
+                  v-if="locations.length"
+                  class="ap-link"
+                  @click="openLocation(null)"
+                >
+                  + Agregar
+                </button>
               </div>
+              <LocationMap
+                v-if="mapPoints.length"
+                :points="mapPoints"
+                class="mb-3"
+              />
               <ul v-if="locations.length" class="ap-locations">
                 <li v-for="loc in locations" :key="loc._id">
                   <span class="ap-locations__icon">
@@ -205,14 +219,47 @@
                     target="_blank"
                     rel="noopener"
                     class="ap-link"
-                    >Ver mapa</a
+                    >Cómo llegar</a
                   >
+                  <v-btn
+                    icon
+                    small
+                    aria-label="Editar ubicación"
+                    @click="openLocation(loc)"
+                  >
+                    <v-icon small>mdi-pencil-outline</v-icon>
+                  </v-btn>
+                  <v-btn
+                    icon
+                    small
+                    color="error"
+                    aria-label="Eliminar ubicación"
+                    :loading="deletingLocation === loc._id"
+                    @click="deleteLocation(loc)"
+                  >
+                    <v-icon small>mdi-delete-outline</v-icon>
+                  </v-btn>
                 </li>
               </ul>
-              <p v-else class="ap-muted mb-0">
-                El aliado aún no registró ubicaciones. Las agrega desde su
-                cuenta, en su perfil.
-              </p>
+              <div v-else class="ap-noloc">
+                <span class="ap-noloc__icon">
+                  <v-icon color="#2b4ba3">mdi-map-marker-plus-outline</v-icon>
+                </span>
+                <p>
+                  Agregue la ubicación GPS del local para que los clientes sepan
+                  cómo llegar.
+                </p>
+                <v-btn
+                  rounded
+                  depressed
+                  color="primary"
+                  class="text-none font-weight-bold"
+                  @click="openLocation(null)"
+                >
+                  <v-icon left small>mdi-crosshairs-gps</v-icon>
+                  Agregar ubicación
+                </v-btn>
+              </div>
             </section>
           </v-col>
 
@@ -305,6 +352,14 @@
       accept="image/png,image/jpeg,image/webp"
       class="d-none"
       @change="onImagePicked"
+    />
+
+    <LocationDialog
+      v-model="locationDialog"
+      :location="editingLocation"
+      :default-street="allies.direction || ''"
+      :saving="savingLocation"
+      @save="saveLocation"
     />
 
     <!-- Editar perfil -->
@@ -576,6 +631,10 @@ export default {
       uploading: '',
       uploadTarget: null,
       form: { ...EMPTY_FORM },
+      locationDialog: false,
+      editingLocation: null,
+      savingLocation: false,
+      deletingLocation: '',
     }
   },
 
@@ -596,6 +655,11 @@ export default {
     locations() {
       return (this.allies.location || []).filter(
         (l) => l && typeof l === 'object'
+      )
+    },
+    mapPoints() {
+      return this.locations.filter(
+        (l) => Number.isFinite(l.latitude) && Number.isFinite(l.longitude)
       )
     },
     initials() {
@@ -764,6 +828,68 @@ export default {
         })
       } finally {
         this.saving = false
+      }
+    },
+
+    openLocation(location) {
+      this.editingLocation = location
+      this.locationDialog = true
+    },
+
+    async saveLocation(data) {
+      const editing = this.editingLocation
+      this.savingLocation = true
+      try {
+        if (editing)
+          await this.$axios.$put(`/location/updateAdmin/${editing._id}`, data)
+        else
+          await this.$axios.$post(
+            `/location/createAdmin/${this.allies._id}`,
+            data
+          )
+        await this.refresh()
+        this.locationDialog = false
+        this.$swal({
+          icon: 'success',
+          title: editing ? 'Ubicación actualizada' : 'Ubicación agregada',
+          timer: 1600,
+          showConfirmButton: false,
+        })
+      } catch (error) {
+        this.$swal({
+          icon: 'error',
+          title: 'No se pudo guardar la ubicación',
+          text: this.errorText(error, 'Inténtelo de nuevo.'),
+        })
+      } finally {
+        this.savingLocation = false
+      }
+    },
+
+    async deleteLocation(location) {
+      const result = await this.$swal({
+        title: '¿Eliminar esta ubicación?',
+        text: location.mainStreet || '',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        cancelButtonColor: '#6b7490',
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+      })
+      if (!result.isConfirmed) return
+      this.deletingLocation = location._id
+      try {
+        await this.$axios.$delete(`/location/deleteAdmin/${location._id}`)
+        await this.refresh()
+      } catch (error) {
+        this.$swal({
+          icon: 'error',
+          title: 'No se pudo eliminar la ubicación',
+          text: this.errorText(error, 'Inténtelo de nuevo.'),
+        })
+      } finally {
+        this.deletingLocation = ''
       }
     },
 
@@ -1201,6 +1327,47 @@ $line: #eef0f5;
   flex: 1;
   font-size: 0.88rem;
   color: $ink;
+}
+
+@media (max-width: 600px) {
+  .ap-locations li {
+    flex-wrap: wrap;
+  }
+  /* La dirección ocupa la primera línea y las acciones bajan a la segunda */
+  .ap-locations__text {
+    flex: 1 1 calc(100% - 40px);
+  }
+  .ap-locations .ap-link {
+    margin-left: 40px;
+    margin-right: auto;
+  }
+}
+.ap-noloc {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  padding: 22px 16px;
+  text-align: center;
+  background: #f6f8fc;
+  border: 1px dashed #d8dde9;
+  border-radius: 16px;
+
+  p {
+    margin: 0;
+    max-width: 340px;
+    font-size: 0.88rem;
+    color: $muted;
+  }
+}
+.ap-noloc__icon {
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background: #fff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
 }
 
 /* Redes */
