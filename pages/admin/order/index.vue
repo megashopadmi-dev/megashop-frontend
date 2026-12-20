@@ -197,6 +197,15 @@
                     <span>{{ formatDate(item.date) }}</span>
                     <span>{{ itemsCount(item) }} {{ itemsCount(item) === 1 ? 'artículo' : 'artículos' }}</span>
                     <span>{{ paymentText(item) }}</span>
+                    <v-btn
+                      icon
+                      small
+                      :loading="deletingId === item._id"
+                      :aria-label="`Eliminar pedido ${item.idOrder}`"
+                      @click.stop="deleteOrder(item)"
+                    >
+                      <v-icon small color="#c62828">mdi-delete-outline</v-icon>
+                    </v-btn>
                   </div>
                 </div>
               </td>
@@ -306,14 +315,27 @@
           </template>
 
           <template #[`item.actions`]="{ item }">
-            <v-btn
-              icon
-              small
-              :aria-label="`Ver pedido ${item.idOrder}`"
-              @click.stop="detail(item)"
-            >
-              <v-icon small color="#2b4ba3">mdi-chevron-right</v-icon>
-            </v-btn>
+            <div class="ord-actions">
+              <v-btn
+                icon
+                small
+                title="Eliminar pedido"
+                :loading="deletingId === item._id"
+                :aria-label="`Eliminar pedido ${item.idOrder}`"
+                @click.stop="deleteOrder(item)"
+              >
+                <v-icon small color="#c62828">mdi-delete-outline</v-icon>
+              </v-btn>
+              <v-btn
+                icon
+                small
+                title="Ver pedido"
+                :aria-label="`Ver pedido ${item.idOrder}`"
+                @click.stop="detail(item)"
+              >
+                <v-icon small color="#2b4ba3">mdi-chevron-right</v-icon>
+              </v-btn>
+            </div>
           </template>
         </v-data-table>
       </section>
@@ -354,6 +376,7 @@ export default {
       burnedPending: 0,
       orders: [],
       loading: false,
+      deletingId: null,
       search: '',
       stateFilter: 'all',
       payment: 'all',
@@ -376,7 +399,7 @@ export default {
         { text: 'Pago', value: 'payment' },
         { text: 'Total', value: 'totalOrder', align: 'end' },
         { text: 'Estado', value: 'state' },
-        { text: '', value: 'actions', align: 'end', width: 48 },
+        { text: '', value: 'actions', align: 'end', width: 88, class: 'ord-sticky', cellClass: 'ord-sticky' },
       ],
     }
   },
@@ -588,6 +611,41 @@ export default {
           title: 'No se pudo cambiar el estado',
           text: 'Inténtelo de nuevo.',
         })
+      }
+    },
+    async deleteOrder(order) {
+      if (this.deletingId) return
+      const result = await this.$swal({
+        icon: 'warning',
+        title: `¿Eliminar el pedido ${order.idOrder}?`,
+        text: `${this.clientName(order)} · ${this.money(order.totalOrder)} · ${this.stateText(order.state)}. Se eliminará definitivamente y no se podrá recuperar.`,
+        showCancelButton: true,
+        focusCancel: true,
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#c62828',
+        cancelButtonColor: '#6b7490',
+      })
+      if (!result.isConfirmed) return
+      this.deletingId = order._id
+      try {
+        await this.$axios.$delete(`/order/deleteAdmin/${order._id}`)
+        this.orders = this.orders.filter((o) => o._id !== order._id)
+        this.$swal({
+          icon: 'success',
+          title: 'Pedido eliminado',
+          timer: 1400,
+          showConfirmButton: false,
+        })
+      } catch (error) {
+        this.$swal({
+          icon: 'error',
+          title: 'No se pudo eliminar el pedido',
+          text: 'Inténtelo de nuevo.',
+          confirmButtonColor: '#2b4ba3',
+        })
+      } finally {
+        this.deletingId = null
       }
     },
     exportCsv() {
@@ -977,6 +1035,21 @@ $c-rejected: #c62828;
     padding-bottom: 10px !important;
     border-bottom: 1px solid $line !important;
   }
+  /* Las acciones quedan visibles aunque la tabla se desplace en horizontal */
+  ::v-deep .ord-sticky {
+    position: sticky;
+    right: 0;
+    z-index: 1;
+    padding: 0 8px !important;
+    background: #fff;
+  }
+  ::v-deep tbody tr:hover .ord-sticky {
+    background: #f6f8fc;
+  }
+}
+.ord-actions {
+  display: inline-flex;
+  white-space: nowrap;
 }
 .ord-id,
 .ord-products {
