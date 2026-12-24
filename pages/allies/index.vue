@@ -211,69 +211,32 @@
                     </v-file-input>
                   </v-col>
 
-                  <v-col cols="12" sm="6">
-                    <div id="mapNewLocation">
-                      <Map
-                        style="height: 300px"
-                        :zoom="10"
-                        :center="{ lat: -4.003565, lng: -79.207628 }"
-                        @draggeMarker="setCoordinatesRegisterLocation"
-                      />
-                      <!--  <MglMap
-                        style="height: 300px"
-                        :accessToken="accessToken"
-                        :mapStyle="mapStyle"
-                        container="map-container"
-                        :zoom="10"
-                        :center="{ lat: -4.003565, lng: -79.207628 }"
+                  <v-col cols="12">
+                    <div class="d-flex align-center flex-wrap mb-3">
+                      <span class="text-subtitle-1 font-weight-bold"
+                        >Mis Ubicaciones</span
                       >
-                        <MglMarker
-                          :coordinates="getCoordinates(coordinates)"
-                          color="teal"
-                          draggable
-                          @dragend="NewsetCoordinates"
-                        />
-                      </MglMap> -->
-                    </div>
-                    <v-form
-                      ref="formLocation"
-                      v-model="validFormLocation"
-                      lazy-validation
-                    >
-                      <v-text-field
-                        v-model="mainStreet"
-                        class="mt-2"
-                        counter="100"
-                        outlined
-                        dense
-                        required
-                        :rules="rulesMainStreet"
-                        label="Agregar Dirección"
-                      ></v-text-field>
-
+                      <v-spacer></v-spacer>
                       <v-btn
                         color="green darken-1"
                         depressed
-                        :disabled="!validFormLocation"
-                        :loading="loadingLocation"
-                        class="text-capitalize white--text"
-                        @click="NewaddLocation()"
-                        >Agregar Ubicación</v-btn
+                        class="text-none white--text"
+                        @click="openLocation()"
                       >
-                    </v-form>
-                  </v-col>
-
-                  <v-col cols="6">
-                    <v-card>
-                      <v-card-title>
-                        Mis Ubicaciones
-                        <v-spacer></v-spacer>
-                      </v-card-title>
-                      <v-data-table
-                        :headers="headers"
-                        :items="location"
-                      ></v-data-table>
-                    </v-card>
+                        <v-icon left>mdi-crosshairs-gps</v-icon>
+                        Agregar ubicación
+                      </v-btn>
+                    </div>
+                    <LocationMap
+                      v-if="location.length"
+                      :points="location"
+                      :height="240"
+                    />
+                    <LocationList
+                      :locations="location"
+                      @edit="openLocation"
+                      @remove="removePendingLocation"
+                    />
                   </v-col>
                 </v-row>
               </v-form>
@@ -671,282 +634,39 @@
             <v-toolbar color="primary" dark dense flat>
               <v-toolbar-title class="h5">Mis Ubicaciones </v-toolbar-title>
               <v-spacer></v-spacer>
-              <v-btn
-                class="text-capitalize"
-                color="green"
-                @click="showDialognewLocation()"
-              >
+              <v-btn class="text-none" color="green" @click="openLocation()">
+                <v-icon left>mdi-crosshairs-gps</v-icon>
                 Nueva Ubicación
               </v-btn>
             </v-toolbar>
-            <v-row>
-              <v-col cols="6">
-                <div id="map">
-                  <client-only>
-                    <MglMap
-                      style="height: 300px"
-                      container="map-container"
-                      :access-token="accessToken"
-                      :map-style="mapStyle"
-                      :zoom="10"
-                      :center="{ lat: -4.003565, lng: -79.207628 }"
-                    >
-                      <MglMarker
-                        v-for="market in allies.location"
-                        :key="market._id"
-                        :coordinates="[market.longitude, market.latitude]"
-                        color="#D80739"
-                        @click="showInf(market)"
-                      />
-                      <MglGeolocateControl position="top-right" />
-                    </MglMap>
-                  </client-only>
-                </div>
-              </v-col>
-              <v-col class="mt-6" cols="6">
-                <v-text-field
-                  v-model="latitud"
-                  readonly
-                  label="Latitud"
-                  outlined
-                  dense
-                ></v-text-field>
-                <v-text-field
-                  v-model="longitud"
-                  readonly
-                  label="Longitud"
-                  outlined
-                  dense
-                ></v-text-field>
-
-                <v-text-field
-                  v-model="mainStreet"
-                  readonly
-                  label="Calle Principal"
-                  outlined
-                  dense
-                ></v-text-field>
-                <v-card-actions>
-                  <v-spacer></v-spacer>
-
-                  <v-btn
-                    color="blue"
-                    depressed
-                    class="white--text text-capitalize"
-                    dark
-                    @click="editLocation()"
-                  >
-                    Editar ubicación
-                  </v-btn>
-
-                  <v-btn
-                    color="red"
-                    depress
-                    class="white--text text-capitalize"
-                    @click="deleteLocation(allies)"
-                  >
-                    Eliminar ubicación
-                  </v-btn>
-                </v-card-actions>
-              </v-col>
-            </v-row>
-
-            <!-- Show Dialog edit locatin establishment   -->
-            <div v-if="dialogEditLocation">
-              <v-dialog v-model="dialogEditLocation" max-width="800px">
-                <v-card>
-                  <v-toolbar color="blue" dark dense flat>
-                    <v-toolbar-title class="body-1"
-                      >Editar Ubicación</v-toolbar-title
-                    >
-                  </v-toolbar>
-                  <v-card-text>
-                    <v-container>
-                      <v-form ref="form" v-model="valid" lazy-validation>
-                        <v-row>
-                          <v-col cols="12" sm="6">
-                            <div id="mapEditLocation">
-                              <MapEdit
-                                :zoom="10"
-                                :center="{ lat: -4.003565, lng: -79.207628 }"
-                                :marker="
-                                {
-                                  lat: coordinatesEditLocation[0],
-                                  lng: coordinatesEditLocation[1],
-                                },
-                              "
-                                @draggeMarker="setCoordinatesEditLocation"
-                              />
-                              <!--   <MglMap
-                              style="height: 300px"
-                              :accessToken="accessToken"
-                              :mapStyle="mapStyle"
-                              :zoom="zoom"
-                              :center="getCoordinates(coordinatesEditLocation)"
-                            >
-                              <MglMarker
-                                :coordinates="
-                                  getCoordinates(coordinatesEditLocation)
-                                "
-                                color="teal"
-                                draggable
-                                @dragend="setCoordinatesEditLocation"
-                              />
-                            </MglMap> -->
-                            </div>
-                          </v-col>
-                          <v-col cols="12" sm="6">
-                            <v-text-field
-                              v-model="latitudEditLocation"
-                              disabled
-                              counter="100"
-                              outlined
-                              dense
-                              required
-                              label="Latitud"
-                            ></v-text-field>
-                            <v-text-field
-                              v-model="longitudEditLocation"
-                              disabled
-                              counter="100"
-                              outlined
-                              dense
-                              required
-                              label="Longitud"
-                            ></v-text-field>
-
-                            <v-text-field
-                              v-model="mainStreetEditLocation"
-                              counter="100"
-                              outlined
-                              dense
-                              required
-                              label="Calle principal"
-                            ></v-text-field>
-
-                            <v-spacer></v-spacer>
-
-                            <v-btn
-                              color="blue darken-1"
-                              class="text-capitalize"
-                              text
-                              @click="dialogEditLocation = false"
-                              >Cancelar</v-btn
-                            >
-                            <v-btn
-                              color="green darken-1"
-                              depressed
-                              :disabled="!valid"
-                              :loading="loading"
-                              class="text-capitalize white--text"
-                              @click="updateLocation()"
-                              >Actualizar Ubicación
-                            </v-btn>
-                          </v-col>
-                        </v-row>
-                      </v-form>
-                    </v-container>
-                  </v-card-text>
-                </v-card>
-              </v-dialog>
-            </div>
-
-            <v-dialog v-model="dialogNewLocation" max-width="800px">
-              <v-card>
-                <v-toolbar color="blue" dark dense flat>
-                  <v-toolbar-title class="body-1"
-                    >Agregar Nueva Ubicación</v-toolbar-title
-                  >
-                </v-toolbar>
-                <v-card-text>
-                  <v-form ref="form" v-model="valid" lazy-validation>
-                    <v-row>
-                      <v-col cols="12" sm="6">
-                        <div id="app" style="text-align: center">
-                          <Map
-                            :zoom="10"
-                            :center="{ lat: -4.003565, lng: -79.207628 }"
-                            @draggeMarker="setCoordinatesNewLocation"
-                          />
-                          <!--    <MglMap
-                            style="height: 300px"
-                            :accessToken="accessToken"
-                            :mapStyle.sync="mapStyle"
-                            :zoom="zoom"
-                            :center="coordinatesNewLocation"
-                          >
-                            <MglMarker
-                              :coordinates="coordinatesNewLocation"
-                              color="teal"
-                              draggable
-                              @dragend="setCoordinatesNewLocation"
-                            />
-                            <MglNavigationControl position="top-right" />
-                          </MglMap> -->
-                        </div>
-                      </v-col>
-                      <v-col class="mt-2" cols="12" sm="6">
-                        <v-text-field
-                          v-model="latitudNewLocation"
-                          disabled
-                          counter="100"
-                          outlined
-                          dense
-                          required
-                          label="Latitud"
-                        ></v-text-field>
-                        <v-text-field
-                          v-model="longitudNewLocation"
-                          disabled
-                          counter="100"
-                          outlined
-                          dense
-                          required
-                          label="Longitud"
-                        ></v-text-field>
-
-                        <v-text-field
-                          v-model="mainStreetNewLocation"
-                          counter="100"
-                          outlined
-                          dense
-                          required
-                          label="Calle principal"
-                        ></v-text-field>
-
-                        <v-spacer></v-spacer>
-
-                        <v-btn
-                          color="blue darken-1"
-                          class="text-capitalize"
-                          text
-                          @click="dialogNewLocation = false"
-                          >Cancelar</v-btn
-                        >
-                        <v-btn
-                          color="green darken-1"
-                          depressed
-                          :disabled="!valid"
-                          :loading="loading"
-                          class="text-capitalize white--text"
-                          @click="addNewLocation()"
-                          >Agregar Ubicación
-                        </v-btn>
-                      </v-col>
-                    </v-row>
-                  </v-form>
-                </v-card-text>
-              </v-card>
-            </v-dialog>
+            <LocationMap
+              v-if="savedLocations.length"
+              :points="savedLocations"
+              :height="300"
+              class="mt-3"
+            />
+            <LocationList
+              :locations="savedLocations"
+              :deleting="deletingLocation"
+              @edit="openLocation"
+              @remove="deleteLocation"
+            />
           </v-container>
         </v-card>
       </div>
     </v-container>
+
+    <LocationDialog
+      v-model="locationDialog"
+      :location="editingLocation"
+      :default-street="allies.direction || formAllies.direction || ''"
+      :saving="savingLocation"
+      @save="saveLocation"
+    />
   </v-container>
 </template>
 
 <script>
-import 'mapbox-gl/dist/mapbox-gl.css'
 import { socialUrl } from '~/utils/social'
 export default {
   layout: 'allies',
@@ -966,34 +686,19 @@ export default {
   },
 
   data: () => ({
-    idLocation: '',
     categoryId: '',
-    headers: [
-      {
-        text: 'Calle',
-        align: 'start',
-        value: 'mainStreet',
-      },
-    ],
     categories: [],
-    /* ------------- Mapbox ------ */
-    accessToken: process.env.MAPBOX_TOKEN, // your access token. Needed if you using Mapbox maps
-    mapStyle: 'mapbox://styles/mapbox/streets-v11', // your map style
-    coordinates: [-4.003565, -79.207628],
-    zoom: 12,
-    minZoom: 0,
-    maxZoom: 24,
-    /* ------------- Mapbox ------ */
+    /* ------ Ubicaciones --- */
+    locationDialog: false,
+    editingLocation: null,
+    savingLocation: false,
+    deletingLocation: '',
 
     aux: false,
     valida: false,
     dialogNewEstablishment: false,
-    dialogEditLocation: false,
     dialogEditBasicInfo: false,
-    dialogNewLocation: false,
     valid: true,
-    validFormLocation: false,
-    loadingLocation: false,
     loading: false,
     allies: {},
 
@@ -1018,10 +723,6 @@ export default {
       (v) => !!v || 'La descripción de whatsapp es requeurida',
       (v) => (v && v.length <= 200) || 'El tamaño máximo es de 200 caracteres',
     ],
-    rulesMainStreet: [
-      (v) => !!v || 'La descripción de la calle principal es requerida',
-      (v) => (v && v.length <= 100) || 'El tamaño máximo es de 100 caracteres',
-    ],
     rulesImage: [
       (value) => !!value || 'La imagen es requerida',
       (value) =>
@@ -1038,10 +739,7 @@ export default {
     ],
     /* ------ Rules --------- */
 
-    longitud: 0,
-    latitud: 0,
-    mainStreet: '',
-    Street: '',
+    // Ubicaciones del establecimiento que se está registrando
     location: [],
     formAllies: {
       name: '',
@@ -1059,63 +757,60 @@ export default {
       imageSelectedCover: null,
       imageSelectedProfile: null,
     },
-
-    // New Establishment Location
-    coordinatesNewLocation: [-79.207628, -4.003565],
-    longitudNewLocation: 0,
-    latitudNewLocation: 0,
-    mainStreetNewLocation: '',
-
-    // Edit Establishment Location
-    coordinatesEditLocation: [0, 0],
-    longitudEditLocation: 0,
-    latitudEditLocation: 0,
-    mainStreetEditLocation: '',
   }),
+
+  computed: {
+    savedLocations() {
+      return (this.allies.location || []).filter(Boolean)
+    },
+  },
 
   methods: {
     socialUrl,
-    cleanDataNewLocation() {
-      this.longitudNewLocation = 0
-      this.latitudNewLocation = 0
-      this.mainStreetNewLocation = ''
-      this.dialogNewLocation = false
+    openLocation(location = null) {
+      this.editingLocation = location
+      this.locationDialog = true
     },
 
-    cleanDataEditLocation() {
-      this.longitudEditLocation = 0
-      this.latitudEditLocation = 0
-      this.mainStreetEditLocation = ''
-      this.dialogEditLocation = false
-      this.latitud = 0
-      this.longitud = 0
-      this.mainStreet = ''
-    },
-    cleanDataLocation() {
-      this.longitud = 0
-      this.latitud = 0
-      this.mainStreet = ''
-    },
-
-    editLocation() {
-      if (this.latitud === 0) {
+    async saveLocation(data) {
+      const editing = this.editingLocation
+      // Aún sin establecimiento: se guardan junto con el registro
+      if (!this.allies._id) {
+        this.location = editing
+          ? this.location.map((l) => (l === editing ? data : l))
+          : [...this.location, data]
+        this.locationDialog = false
+        return
+      }
+      this.savingLocation = true
+      try {
+        if (editing)
+          await this.$axios.$put(`/location/update/${editing._id}`, data)
+        else
+          await this.$axios.$post(`/location/create/${this.allies._id}`, data)
+        this.locationDialog = false
+        this.$swal({
+          icon: 'success',
+          title: editing ? 'Ubicación actualizada' : 'Ubicación agregada',
+          timer: 1600,
+          showConfirmButton: false,
+        })
+        this.getAliado()
+      } catch (error) {
         this.$swal({
           icon: 'error',
-          title: 'Seleccionar marcador',
-          text: 'Por favor seleccione el marcador que desea editar',
+          title: 'No se pudo guardar la ubicación',
+          text: 'Por favor inténtelo nuevamente.',
         })
-      } else {
-        this.dialogEditLocation = true
-        this.longitudEditLocation = this.longitud
-        this.latitudEditLocation = this.latitud
-        this.mainStreetEditLocation = this.mainStreet
-        this.coordinatesEditLocation = [this.latitud, this.longitud]
+      } finally {
+        this.savingLocation = false
       }
     },
-    showDialognewLocation() {
-      this.dialogNewLocation = true
-      // at the next tick refresh the map so you are sure it detects it is now visible
+
+    removePendingLocation(location) {
+      this.location = this.location.filter((l) => l !== location)
     },
+
     sentToWhatsapp(whatsapp) {
       // string con salto de linea
 
@@ -1128,29 +823,6 @@ export default {
       )
 
       //  this.apilink = `http://web.whatsapp.com/send?phone=593${9685699999}&text=hola`
-    },
-    async addNewLocation() {
-      if (this.latitudNewLocation === 0) {
-        this.$swal({
-          icon: 'error',
-          title: 'Error al agregar la ubicación del Establecimiento',
-          text: 'Por favor seleccione la ubicación del establecimiento en el mapa',
-        })
-      } else {
-        this.dialogEditLocation = false
-        await this.$axios({
-          method: 'post',
-          url: `/location/create/${this.allies._id}`,
-          data: {
-            latitude: this.latitudNewLocation,
-            longitude: this.longitudNewLocation,
-            mainStreet: this.mainStreetNewLocation,
-          },
-        })
-
-        this.cleanDataNewLocation()
-        this.getLocation()
-      }
     },
     async updateAllies() {
       if (this.$refs.form.validate()) {
@@ -1237,53 +909,6 @@ export default {
       this.formAllies.imageProfile = allies.imageProfile
       this.formAllies.direction = allies.direction
     },
-    async getLocation() {
-      try {
-        const allies = await this.$axios.$get(
-          `/allies/getOneByUser/${this.$auth.user.id}`
-        )
-        this.allies = allies.data
-      } catch (error) {
-        this.allies = {}
-      }
-    },
-    async updateLocation() {
-      if (this.$refs.form.validate()) {
-        try {
-          this.loading = true
-          const locationUpdate = {
-            latitude: this.latitudEditLocation,
-            longitude: this.longitudEditLocation,
-            mainStreet: this.mainStreetEditLocation,
-          }
-          await this.$axios.$put(
-            `/location/update/${this.idLocation}`,
-            locationUpdate
-          )
-          this.loading = false
-          this.dialogEditLocation = false
-          this.getLocation()
-          this.$swal(
-            'Actualizado!',
-            `Localizacion  actualizada correctamente`,
-            'success..'
-          )
-        } catch (error) {
-          this.loading = false
-
-          this.$swal({
-            icon: 'error',
-            position: 'center',
-            title: 'Error al actualizar la localizacion',
-            text: 'Por favor intentelo nuevamente..',
-            showConfirmButton: false,
-            showCloseButton: false,
-            timer: 3000,
-          })
-        }
-      }
-    },
-
     deleteStbl() {
       this.$swal({
         title: `¿Eliminar el Establecimiento?`,
@@ -1312,131 +937,35 @@ export default {
         }
       })
     },
-    deleteLocation(allies) {
-      if (this.latitud === 0) {
-        this.$swal({
-          icon: 'warning',
-          title: 'Seleccione una ubicación',
-          text: 'Por favor seleccione una ubicación para eliminar',
+    async deleteLocation(location) {
+      const result = await this.$swal({
+        title: '¿Eliminar esta ubicación?',
+        text: location.mainStreet || '',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonColor: '#d33',
+        confirmButtonText: 'Sí, eliminar',
+        cancelButtonText: 'Cancelar',
+      })
+      if (!result.isConfirmed) return
+      this.deletingLocation = location._id
+      try {
+        await this.$axios.$put('/location/delete', {
+          idLocation: location._id,
+          idAllies: this.allies._id,
         })
-      } else {
+        await this.getAliado()
+      } catch (error) {
         this.$swal({
-          title: `¿Eliminar la localización seleccionada?`,
-          text: 'Esta acción eliminará definitivamente la localización seleccionada',
           icon: 'error',
-          showCancelButton: true,
-          confirmButtonColor: '#3085d6',
-          cancelButtonColor: '#d33',
-          confirmButtonText: 'Si, Eliminar!',
-          cancelButtonText: 'Cancelar',
-        }).then(async (result) => {
-          if (result.isConfirmed) {
-            try {
-              await this.$axios({
-                method: 'put',
-                url: `/location/delete/`,
-                data: {
-                  idLocation: this.idLocation,
-                  idAllies: allies._id,
-                },
-              })
-              this.$swal(
-                'Eliminada!',
-                `Localizaciòn elimina correctamente`,
-                'success'
-              )
-              this.getLocation()
-              this.cleanDataNewLocation()
-            } catch (error) {
-              this.$swal('error!', `${error}`, 'error')
-            }
-          }
+          title: 'No se pudo eliminar la ubicación',
+          text: 'Por favor inténtelo nuevamente.',
         })
-      }
-    },
-    addLocation() {
-      if (this.$refs.formLocation.validate()) {
-        const location = {
-          latitude: this.latitudNewLocation,
-          longitude: this.longitudNewLocation,
-          mainStreet: this.mainStreet,
-        }
-
-        this.location.push(location)
-        this.closeLocation()
-      } else {
-        console.log('no valido form lcoation')
+      } finally {
+        this.deletingLocation = ''
       }
     },
 
-    setCoordinates(payload) {
-      const latitude = payload.marker._lngLat.lat
-      const longitude = payload.marker._lngLat.lng
-      this.coordinates = [latitude, longitude]
-
-      this.latitud = latitude
-      this.longitud = longitude
-    },
-
-    NewaddLocation() {
-      if (this.$refs.formLocation.validate()) {
-        const location = {
-          latitude: this.latitud,
-          longitude: this.longitud,
-          mainStreet: this.mainStreet,
-        }
-        this.location.push(location)
-        this.closeLocation()
-      } else {
-        console.log('no valido form lcoation')
-      }
-    },
-
-    /*  NewsetCoordinates(payload) {
-      const latitude = payload.marker._lngLat.lat
-      const longitude = payload.marker._lngLat.lng
-      this.coordinates = [latitude, longitude]
-      this.latitud = latitude
-      this.longitud = longitude
-    }, */
-    setCoordinatesRegisterLocation(coordinates) {
-      const latitude = coordinates[0]
-      const longitude = coordinates[1]
-      this.coordinates = [latitude, longitude]
-      this.latitud = latitude
-      this.longitud = longitude
-    },
-    /*  setCoordinatesEditLocation(payload) {
-      const latitude = payload.marker._lngLat.lat
-      const longitude = payload.marker._lngLat.lng
-      this.coordinatesEditLocation = [latitude, longitude]
-      this.latitudEditLocation = latitude
-      this.longitudEditLocation = longitude
-    }, */
-    setCoordinatesEditLocation(coordinates) {
-      const latitude = coordinates[0]
-      const longitude = coordinates[1]
-      this.coordinatesEditLocation = [latitude, longitude]
-      this.latitudEditLocation = latitude
-      this.longitudEditLocation = longitude
-      // this.coordinates = coordinates
-    },
-    /*  setCoordinatesNewLocation(payload) {
-      const latitude = payload.marker._lngLat.lat
-      const longitude = payload.marker._lngLat.lng
-      this.coordinatesNewLocation = [longitude, latitude]
-      this.latitudNewLocation = latitude
-      this.longitudNewLocation = longitude
-    }, */
-
-    setCoordinatesNewLocation(coordinates) {
-      const latitude = coordinates[0]
-      const longitude = coordinates[1]
-      this.coordinatesNewLocation = [latitude, longitude]
-      this.latitudNewLocation = latitude
-      this.longitudNewLocation = longitude
-      // this.coordinates = coordinates
-    },
     async newAllies() {
       try {
         if (this.$refs.form.validate()) {
@@ -1478,8 +1007,6 @@ export default {
           }
 
           await this.$axios.$post(`/allies/create`, alliesData)
-
-          this.cleanDataLocation()
 
           this.$swal({
             icon: 'success',
@@ -1537,18 +1064,6 @@ export default {
       }
       reader.readAsDataURL(event)
     },
-    showInf(coordinate) {
-      this.idLocation = coordinate._id
-      this.latitud = coordinate.latitude
-      this.longitud = coordinate.longitude
-      this.mainStreet = coordinate.mainStreet
-    },
-    closeLocation() {
-      this.longitudNewLocation = this.coordinatesNewLocation[0]
-      this.latitudNewLocation = this.coordinatesNewLocation[1]
-      this.mainStreet = ''
-    },
-
     close() {
       this.dialogNewEstablishment = false
       this.formAllies.name = ''
@@ -1562,10 +1077,7 @@ export default {
       this.formAllies.image = ''
       this.formAllies.imageSelected = null
       this.formAllies.imageSelectedCover = null
-      this.$refs.formLocation.reset()
-    },
-    getCoordinates(coordinate) {
-      return [coordinate[1], coordinate[0]]
+      this.location = []
     },
     async getCategories() {
       try {
@@ -1578,10 +1090,3 @@ export default {
   },
 }
 </script>
-
-<style>
-#map {
-  width: 100%;
-  height: 300px;
-}
-</style>
