@@ -223,7 +223,7 @@
             rounded
             depressed
             color="#25d366"
-            class="text-none font-weight-bold white--text mt-2"
+            class="text-none font-weight-bold white--text mt-3 apub-zoom__cta"
           >
             <v-icon left>mdi-whatsapp</v-icon>
             Preguntar por este producto
@@ -679,6 +679,20 @@ $line: #eef0f5;
   display: inline-flex;
   align-items: center;
   justify-content: center;
+}
+/* En pantallas angostas el texto pasa a otra línea en vez de cortarse */
+.apub-zoom__cta.v-btn {
+  max-width: 100%;
+  height: auto !important;
+  min-height: 42px;
+  padding: 8px 18px !important;
+  letter-spacing: normal;
+
+  ::v-deep .v-btn__content {
+    flex: 0 1 auto;
+    min-width: 0;
+    white-space: normal;
+  }
 }
 .apub-zoom__text {
   padding-top: 12px;
