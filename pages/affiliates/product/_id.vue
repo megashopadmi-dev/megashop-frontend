@@ -174,24 +174,11 @@
                 <h2 class="apub-card__title">Ubicaciones</h2>
                 <span class="apub-count">{{ locations.length }}</span>
               </div>
-              <div v-if="locations.length" class="apub-map">
-                <client-only>
-                  <MglMap
-                    style="height: 220px"
-                    :access-token="accessToken"
-                    :map-style="mapStyle"
-                    :zoom="12"
-                    :center="mapCenter"
-                  >
-                    <MglMarker
-                      v-for="loc in locations"
-                      :key="loc._id"
-                      :coordinates="[loc.longitude, loc.latitude]"
-                      color="#2b4ba3"
-                    />
-                  </MglMap>
-                </client-only>
-              </div>
+              <LocationMap
+                v-if="locations.length"
+                :points="locations"
+                class="apub-map"
+              />
               <ul v-if="locations.length" class="apub-locations">
                 <li v-for="loc in locations" :key="loc._id">
                   <v-icon small color="#2b4ba3">mdi-map-marker</v-icon>
@@ -270,8 +257,6 @@ export default {
     allies: {},
     products: [],
     zoom: { open: false, src: '', title: '', text: '', cta: '' },
-    accessToken: process.env.MAPBOX_TOKEN,
-    mapStyle: 'mapbox://styles/mapbox/streets-v11',
   }),
   head() {
     return {
@@ -328,10 +313,6 @@ export default {
       return (this.allies.location || []).filter(
         (l) => l && typeof l === 'object' && l.latitude && l.longitude
       )
-    },
-    mapCenter() {
-      const l = this.locations[0]
-      return l ? [l.longitude, l.latitude] : [-79.207628, -4.003565]
     },
   },
   methods: {
